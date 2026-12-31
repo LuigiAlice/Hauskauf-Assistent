@@ -1,0 +1,13 @@
+.DS_Store
+*.db
+*.sqlite*
+*.keystore
+.env
+local.properties
+build/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+*.hka
+*.hka.tmp
