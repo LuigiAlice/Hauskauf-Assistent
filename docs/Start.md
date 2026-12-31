@@ -47,7 +47,7 @@ Android speichert `journal.json` im privaten App-Verzeichnis `noBackupFilesDir`.
 
 ## Im Browser
 
-Die Web-App verwendet dieselbe Struktur, denselben Prüfkatalog und dieselben Fragen. Ihre Hausakte bleibt im lokalen `localStorage` des Browsers und ist an Browserprofil und Website-Adresse gebunden. Sie wird nicht mit Android oder Mac synchronisiert. Die App lädt beim Aufruf statische Dateien; Prüf- und Akteninhalte werden nicht an GitHub oder einen Server übertragen. Für sensible Testdaten ein separates Browserprofil verwenden. Browser-Dateiauswahl, Fotos, Dokumente, Import und Export sind in dieser Fassung noch nicht verfügbar.
+Öffne die [Web-App auf GitHub Pages](https://luigialice.github.io/Hauskauf-Assistent/). Sie verwendet dieselbe Struktur, denselben Prüfkatalog und dieselben Fragen. Ihre Hausakte bleibt im lokalen `localStorage` des Browsers und ist an Browserprofil und Website-Adresse gebunden. Sie wird nicht mit Android oder Mac synchronisiert. Die App lädt beim Aufruf statische Dateien; Prüf- und Akteninhalte werden nicht an GitHub oder einen Server übertragen. Für sensible Testdaten ein separates Browserprofil verwenden. Browser-Dateiauswahl, Fotos, Dokumente, Import und Export sind in dieser Fassung noch nicht verfügbar.
 
 Für einen lokalen Web-Build JDK 21 und den Projekt-Wrapper verwenden:
 

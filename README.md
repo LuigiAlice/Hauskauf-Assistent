@@ -6,7 +6,7 @@ Projektstart · 30.12.2026 · Deutschland · Planungsstand 0.2
 
 Android und Mac verwenden dieselbe einspaltige Handyansicht. Auf größeren Bildschirmen wird sie mittig angezeigt. Das Browserziel läuft als Kotlin/Wasm und nutzt dieselbe Compose-Oberfläche.
 
-**[Start und Test auf Mac und Android](docs/Start.md)** · **[Einstieg für KI und Entwicklung](AGENTS.md)** · [Build und Neustarttests](docs/Start.md#neu-bauen-und-testen)
+**[Web-App auf GitHub Pages](https://luigialice.github.io/Hauskauf-Assistent/)** · [Projekt auf GitHub](https://github.com/LuigiAlice/Hauskauf-Assistent) · **[Start und Test auf Mac und Android](docs/Start.md)** · **[Einstieg für KI und Entwicklung](AGENTS.md)** · [Build und Neustarttests](docs/Start.md#neu-bauen-und-testen)
 
 Mac und Android speichern die Hausakte getrennt und offline in [journal.json](docs/Start.md#lokale-klartextdatei). Die Datei ist im Klartext lesbar. Die App benötigt dafür weder Passwort noch Schlüsselzugriff. Frühere verschlüsselte Akten bleiben separat und werden nicht importiert.
 
@@ -22,7 +22,7 @@ Im **Protokoll** kannst du die gespeicherten Befunde, Notizen und Prüfergebniss
 
 ## Web-App
 
-Die Browserfassung speichert ihre Akte lokal im `localStorage` des jeweiligen Browsers. Sie synchronisiert keine Daten und lädt keine Akte hoch. Der Web-Build entsteht mit `./gradlew :app:wasmJsBrowserDistribution`. GitHub Pages veröffentlicht die statische Ausgabe aus dem Workflow in `.github/workflows/pages.yml`. Browser-Dateiauswahl, Fotozugriff und Sicherungsdialoge der nativen Apps stehen in dieser Webfassung noch nicht bereit.
+Die Browserfassung speichert ihre Akte lokal im `localStorage` des jeweiligen Browsers. Sie synchronisiert keine Daten und lädt keine Akte hoch. Der Web-Build entsteht mit `./gradlew :app:wasmJsBrowserDistribution`. Die [Web-App auf GitHub Pages](https://luigialice.github.io/Hauskauf-Assistent/) wird aus dem Workflow in `.github/workflows/pages.yml` gebaut und veröffentlicht. Browser-Dateiauswahl, Fotozugriff und Sicherungsdialoge der nativen Apps stehen in dieser Webfassung noch nicht bereit.
 
 ## Zielbild für Version 1
 
