@@ -13,42 +13,6 @@
     #root { height: 100vh; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
     /* Match phoneWidth in Design.kt to avoid a full tablet WebGL buffer. */
     #root { max-width: 440px; margin-inline: auto; }
-    #root.basic {
-      overflow: auto; max-width: 640px; color: #173c36; overflow-wrap: anywhere;
-      padding: max(20px, env(safe-area-inset-top)) 18px max(50px, env(safe-area-inset-bottom));
-      font: 16px/1.5 system-ui, sans-serif;
-    }
-    .basic header, .basic nav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .basic header { font-size: 14px; color: #47665f; }
-    .basic h1 { font-size: 24px; line-height: 1.25; }
-    .basic h2 { font-size: 20px; margin-bottom: 0; }
-    .basic section { padding: 18px; border-radius: 18px; background: #dff3ea; }
-    .basic label, .basic small, .basic .row span { display: block; }
-    .basic label { font-weight: 600; margin-bottom: 14px; }
-    .basic small { color: #48635e; margin-top: 4px; font-weight: 400; }
-    .basic .row span { margin-top: 5px; font-weight: 400; white-space: pre-wrap; }
-    .basic button, .basic input, .basic textarea, .basic select {
-      font: 400 16px/1.4 system-ui, sans-serif; color: inherit; background: white;
-      border: 1px solid #90aba4; border-radius: 10px; padding: 12px; min-height: 46px;
-      width: 100%; margin-top: 5px;
-    }
-    .basic button { color: #00594e; font-weight: 600; cursor: pointer; margin-bottom: 5px; }
-    .basic button:active { background: #cbebe2; }
-    .basic .row { text-align: left; border-color: #cbded8; }
-    .basic .primary { color: white; background: #00685b; border-color: #00685b; }
-    .basic .link { width: auto; }
-    .basic nav button { width: auto; flex: 1; }
-    .basic pre { font: inherit; white-space: pre-wrap; }
-    .basic summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
-    .basic .warning { background: #fff1ca; padding: 12px; }
-    .basic a, #basic-link { color: #00685b; }
-    #basic-link { display: none; }
-    @media (min-width: 760px) {
-      #root:not(.basic) + #basic-link {
-        display: block; position: absolute; right: 12px; bottom: max(16px, env(safe-area-inset-bottom));
-        padding: 10px; font: 14px system-ui, sans-serif;
-      }
-    }
     @supports (height: 100dvh) {
       html, body, #root { height: 100dvh; }
     }
@@ -67,13 +31,12 @@
 </head>
 <body>
   <div id="root"></div>
-  <a id="basic-link" href="?ansicht=html">HTML-Ansicht</a>
   <section id="startup">
     <h1>Hauskauf-Assistent</h1>
     <p role="status">Die App wird geladen …</p>
     <noscript>Bitte aktiviere JavaScript in den Safari-Einstellungen und lade die Seite erneut.</noscript>
     <button hidden type="button" onclick="location.reload()">Erneut laden</button>
-    <p hidden><a href="?ansicht=html">HTML-Ansicht ohne WebGL öffnen</a></p>
+    <p hidden><a href="?grafik=2d">Mit alternativer Anzeige öffnen</a></p>
   </section>
   <script>
     (function () {
@@ -88,7 +51,7 @@
         panel.hidden = false;
         panel.querySelector('p').textContent = message;
         panel.querySelector('button').hidden = false;
-        panel.querySelector('a').parentElement.hidden = new URLSearchParams(location.search).get('ansicht') === 'html';
+        panel.querySelector('a').parentElement.hidden = alternate;
       }
       function graphicsFailed() {
         hint('Die Grafik konnte nicht angezeigt werden. Schließe andere grafikintensive Apps und lade die Seite erneut.');
@@ -179,7 +142,7 @@
         document.head.appendChild(script);
       }
       load('photos.js?v=20270101', function () {
-        load('app.js?v=20270101-html', null);
+        load('app.js?v=20270101-compose', null);
       });
     })();
   </script>

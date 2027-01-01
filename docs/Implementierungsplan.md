@@ -84,9 +84,13 @@ Bei älteren JSON-Strukturen gelten fehlende Typen als `null` und fehlende Text-
 
 ## Abnahme für GPT Luna Max
 
-### HTML-Ansicht ohne Canvas (E-128)
+### Rückkehr zur gemeinsamen Oberfläche (E-129)
 
-01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. Auf localhost öffnete ein nicht persistentes WKWebView bei deaktiviertem Canvas ohne simulierten Bildtakt die sichtbare HTML-Startseite. Leeres Chromium-Profil mit Touch und blockiertem Canvas in der HTML-Ansicht bei 820 × 1180 CSS-Pixeln. Testhaus angelegt, Inserat und Ort beantwortet, nach Neuladen beide Einträge im Protokoll geprüft. HTML im Kommentar blieb Text. Vollansicht zeigte dasselbe Objekt und die Antwort. Test auf physischem iPad offen.
+01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. Im leeren Chromium-Testprofil auf localhost öffnete das frühere HTML-Lesezeichen die Compose-App. Das dort angelegte Testhaus war nach Aufruf der Standardadresse und im 2D-Grafikmodus sichtbar. Kein Link zur separaten Oberfläche. Die Ursache der leeren Anzeige auf dem betroffenen iPad bleibt offen.
+
+### Frühere HTML-Ansicht ohne Canvas (E-128, entfernt mit E-129)
+
+01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. Auf localhost öffnete ein nicht persistentes WKWebView bei deaktiviertem Canvas ohne simulierten Bildtakt die sichtbare HTML-Startseite. Leeres Chromium-Profil mit Touch und blockiertem Canvas in der HTML-Ansicht bei 820 × 1180 CSS-Pixeln. Testhaus angelegt, Inserat und Ort beantwortet, nach Neuladen beide Einträge im Protokoll geprüft. HTML im Kommentar blieb Text. Vollansicht zeigte dasselbe Objekt und die Antwort. Lokal verhinderte der zweite Tab das Überschreiben des neueren Stands. Die unlesbare Testakte blieb unverändert. Nach [Pages-Lauf 53196081713](https://github.com/LuigiAlice/Hauskauf-Assistent/actions/runs/53196081713) den HTML-Start ohne Canvas in WebKit und den Chromium-Durchlauf mit Testhaus auf der öffentlichen Seite erfolgreich wiederholt. Test auf physischem iPad offen.
 
 ### Alternative Anzeige für Tablets (E-127)
 
@@ -696,4 +700,5 @@ Bei jeder weiteren Entscheidung unten eine neue Zeile mit fortlaufender Nummer, 
 | E-125 | 01.01.2027 | Webstart bis zum ersten Compose-Frame sichtbar machen | In Safari blieb bei Startproblemen eine leere Fläche | HTML zeigt Ladestatus, prüft WebAssembly GC und bietet bei Fehlern oder langer Wartezeit erneutes Laden an. Speicherung unverändert | umgesetzt, iPad-Test offen |
 | E-126 | 01.01.2027 | Web-Zeichenfläche an die App-Breite aus Design.kt anpassen | Auf dem Tablet beanspruchten leere Seitenränder Grafikspeicher | Maximal 440 CSS-Pixel breit und zentriert. Startfehler bei WebAssembly und Grafik nach Möglichkeit unterscheiden | WebKit geprüft, iPad-Test offen |
 | E-127 | 01.01.2027 | Startsignal aus E-125 auf den Zeichenlauf verschieben und alternative Anzeige anbieten | Nach der Ladeanzeige blieb die Seite auf dem iPad leer | ?grafik=2d kopiert das Skiko-Bild nach Zeichenvorgängen auf ein zweites Canvas. Zusätzlicher Grafikaufwand nur auf Wunsch. Eingabe und Speicher bleiben unverändert | lokal geprüft, iPad-Test offen |
-| E-128 | 01.01.2027 | HTML-Ansicht als Ausweichweg für E-127 | Die 2D-Kopie blieb auf dem betroffenen iPad ebenfalls leer | Native Formulare ohne ComposeViewport, Canvas oder WebGL. Bestehende Speicherlogik für Objekte, Ortsfragen, Inserat, Makler, Protokoll und JSON. Vollansicht bleibt verfügbar | lokal geprüft, iPad-Test offen |
+| E-128 | 01.01.2027 | HTML-Ansicht als Ausweichweg für E-127 | Die 2D-Kopie blieb auf dem betroffenen iPad ebenfalls leer | Native Formulare ohne ComposeViewport, Canvas oder WebGL. Bestehende Speicherlogik für Objekte, Ortsfragen, Inserat, Makler, Protokoll und JSON. Vollansicht bleibt verfügbar | abgelöst durch E-129 |
+| E-129 | 01.01.2027 | Separate HTML-Ansicht aus E-128 entfernen | Nur eine gemeinsame Oberfläche pflegen | Alle Web-Einstiege verwenden wieder Compose. Die lokale Hausakte und der Grafikmodus aus E-127 bleiben erhalten. Die leere Anzeige auf dem iPad ist weiterhin offen | umgesetzt |

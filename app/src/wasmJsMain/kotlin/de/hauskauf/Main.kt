@@ -99,10 +99,6 @@ fun main() {
     val store = BrowserJournalStore()
     val photos = browserPhotos(store::canRelease)
     val session = runCatching { Session(store) }.getOrNull()
-    if (window.location.search.removePrefix("?").split("&").contains("ansicht=html")) {
-        HtmlView(root, session, browserBackup).start()
-        return
-    }
     ComposeViewport(root) {
         Box(Modifier.drawWithContent {
             drawContent()
