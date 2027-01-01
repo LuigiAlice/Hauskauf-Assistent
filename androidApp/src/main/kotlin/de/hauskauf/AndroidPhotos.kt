@@ -60,17 +60,45 @@ internal fun rememberAndroidPhotos(): PhotoAccess {
             runCatching { resolver.releasePersistableUriPermission(uri, read) }
         }
     }
+    fun discardEmptyCapture(uri: Uri) {
+        runCatching {
+            if (uri.isLocalDocument()) android.provider.DocumentsContract.deleteDocument(resolver, uri)
+            else resolver.delete(uri, null, null)
+        }
+        if (uri.isLocalDocument()) runCatching { resolver.releasePersistableUriPermission(uri, read) }
+    }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         val (uri, selected) = pendingCapture ?: return@rememberLauncherForActivityResult
         pendingCapture = null
         if (success) {
-            runCatching { resolver.update(uri, ContentValues().apply {
-                put(MediaStore.Images.Media.IS_PENDING, 0)
-            }, null, null) }
-            selected(uri.toString())
-        } else {
-            resolver.delete(uri, null, null)
+            if (Build.VERSION.SDK_INT >= 29) runCatching {
+                resolver.update(uri, ContentValues().apply {
+                    put(MediaStore.Images.Media.IS_PENDING, 0)
+                }, null, null)
+            }
+            if (!selected(uri.toString()) && uri.isLocalDocument()) {
+                runCatching { resolver.releasePersistableUriPermission(uri, read) }
+            }
+        } else discardEmptyCapture(uri)
+    }
+    fun captureAt(uri: Uri, selected: (String) -> Boolean, failure: () -> Unit) {
+        pendingCapture = uri to selected
+        if (runCatching { camera.launch(uri) }.isFailure) {
+            pendingCapture = null
+            discardEmptyCapture(uri)
+            failure()
         }
+    }
+    val destination = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val (selected, failure) = pending ?: return@rememberLauncherForActivityResult
+        pending = null
+        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        val uri = result.data?.data
+        if (uri == null || !uri.isLocalDocument()) failure()
+        else if (runCatching { resolver.takePersistableUriPermission(uri, read) }.isFailure) {
+            discardEmptyCapture(uri)
+            failure()
+        } else captureAt(uri, selected, failure)
     }
     return PhotoAccess(
         choose = { selected, failure ->
@@ -108,17 +136,22 @@ internal fun rememberAndroidPhotos(): PhotoAccess {
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 })
             }.getOrNull()
-            if (uri == null) {
-                failure()
-            } else {
-                pendingCapture = uri to selected
-                if (runCatching { camera.launch(uri) }.isFailure) {
-                    pendingCapture = null
-                    resolver.delete(uri, null, null)
-                    failure()
-                }
+            if (uri == null) failure() else captureAt(uri, selected, failure)
+        }) else ({ selected, failure ->
+            pending = selected to failure
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/jpeg"
+                putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+                putExtra(Intent.EXTRA_TITLE, "Hauskauf-${System.currentTimeMillis()}.jpg")
             }
-        }) else null,
+            if (runCatching { destination.launch(intent) }.isFailure) {
+                pending = null
+                failure()
+            }
+        }),
+        storageHint = if (Build.VERSION.SDK_INT < 29)
+            "Wähle vor der Aufnahme einen lokalen Speicherort für das Foto." else null,
         exportJpeg = { reference, maxEdge ->
             withContext(Dispatchers.IO) {
                 val uri = Uri.parse(reference)

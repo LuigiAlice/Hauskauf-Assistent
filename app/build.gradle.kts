@@ -39,7 +39,10 @@ kotlin {
             dependencies { implementation(compose.desktop.currentOs) }
         }
         getByName("wasmJsMain") {
-            dependencies { implementation(npm("lz-string", "1.5.0")) }
+            dependencies {
+                implementation(npm("lz-string", "1.5.0"))
+                implementation(npm("fflate", "0.8.2"))
+            }
         }
         getByName("desktopTest") {
             dependencies { implementation(kotlin("test-junit")) }
@@ -53,7 +56,12 @@ compose.desktop {
         nativeDistributions {
             packageName = "Hauskauf-Assistent"
             packageVersion = "1.0.0"
-            macOS { bundleID = "de.hauskauf.assistent" }
+            macOS {
+                bundleID = "de.hauskauf.assistent"
+                infoPlist {
+                    extraKeysRawXml = "<key>NSCameraUsageDescription</key><string>Ein Foto für die Hausakte aufnehmen.</string>"
+                }
+            }
         }
     }
 }
@@ -88,3 +96,21 @@ val generateCatalog = tasks.register("generateCatalog") {
     }
 }
 kotlin.sourceSets.commonMain { kotlin.srcDir(generateCatalog) }
+
+if (System.getProperty("os.name").startsWith("Mac")) {
+    val cameraDir = layout.buildDirectory.dir("generated/macCamera")
+    val compileCamera = tasks.register<Exec>("compileMacCamera") {
+        val source = file("src/desktopMain/Camera.m")
+        val plist = file("src/desktopMain/Camera.plist")
+        val binary = cameraDir.get().file("HauskaufCamera").asFile
+        inputs.files(source, plist)
+        outputs.file(binary)
+        doFirst { binary.parentFile.mkdirs() }
+        commandLine("/usr/bin/clang", "-fobjc-arc", source, "-framework", "AppKit",
+            "-framework", "Quartz", "-framework", "AVFoundation",
+            "-Wl,-sectcreate,__TEXT,__info_plist,$plist", "-o", binary)
+    }
+    tasks.named<Copy>("desktopProcessResources") {
+        from(compileCamera)
+    }
+}

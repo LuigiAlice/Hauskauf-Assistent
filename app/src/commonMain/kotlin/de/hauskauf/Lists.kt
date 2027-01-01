@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.isActive
 
 @Composable
 internal fun Lists(
@@ -338,6 +339,7 @@ internal fun PointEditor(
     var priority by remember(entry) { mutableStateOf(entry.priority) }
     var estimatedCost by remember(entry) { mutableStateOf(entry.estimatedCost) }
     var specialistReview by remember(entry) { mutableStateOf(entry.specialistReview) }
+    val editorScope = rememberCoroutineScope()
     var photoPermission by remember { mutableStateOf(false) }
     var photoFailure by remember { mutableStateOf(false) }
     var detailsOpen by remember { mutableStateOf(false) }
@@ -345,6 +347,11 @@ internal fun PointEditor(
         entry.nextStep.isNotBlank() || entry.responsible.isNotBlank() || entry.dueDate.isNotBlank() || entry.followUpDone
     ) }
     var done by remember { mutableStateOf(checked ?: false) }
+    fun addPhoto(reference: String): Boolean {
+        if (!editorScope.isActive) return false
+        photos = (photos + PhotoLink(reference, now())).distinctBy { it.reference }
+        return true
+    }
     fun cancelEditor() {
         photos.filterNot { selected -> entry.photos.any { it.reference == selected.reference } }
             .forEach { releaseIfUnused(it.reference) }
@@ -465,6 +472,7 @@ internal fun PointEditor(
                 }
                 photoAccess?.let { access ->
                     Hint("Fotos nur zu diesem Prüfkriterium")
+                    access.storageHint?.let { Hint(it) }
                     Row(
                         Modifier.fillMaxWidth().toggleable(photoPermission, role = Role.Checkbox) {
                             photoPermission = it
@@ -477,19 +485,13 @@ internal fun PointEditor(
                     Button(enabled = photoPermission, onClick = {
                         photoPermission = false
                         photoFailure = false
-                        access.choose({ reference ->
-                            photos = (photos + PhotoLink(reference, now())).distinctBy { it.reference }
-                            true
-                        }, { photoFailure = true })
+                        access.choose(::addPhoto, { photoFailure = true })
                     }) { Text("Foto zum Kriterium auswählen") }
                     access.capture?.let { capture ->
                         Button(enabled = photoPermission, onClick = {
                             photoPermission = false
                             photoFailure = false
-                            capture({ reference ->
-                                photos = (photos + PhotoLink(reference, now())).distinctBy { it.reference }
-                                true
-                            }, { photoFailure = true })
+                            capture(::addPhoto, { photoFailure = true })
                         }) { Text("Kriterium fotografieren") }
                     }
                     if (photoFailure) Hint("Das Foto konnte nicht verknüpft werden.")
@@ -504,7 +506,10 @@ internal fun PointEditor(
                             label = { Text("Beschreibung Foto ${index + 1}") },
                             singleLine = true
                         )
-                        TextButton({ photos = photos.filterNot { it.reference == photo.reference } }) {
+                        TextButton({
+                            photos = photos.filterNot { it.reference == photo.reference }
+                            if (entry.photos.none { it.reference == photo.reference }) releaseIfUnused(photo.reference)
+                        }) {
                             Text("Foto entfernen")
                         }
                     }

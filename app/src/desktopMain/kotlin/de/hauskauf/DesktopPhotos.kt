@@ -17,7 +17,36 @@ import kotlinx.coroutines.withContext
 
 private val supportedExtensions = setOf("jpg", "jpeg", "png")
 
+private fun captureOnMac(selected: (String) -> Boolean, failure: () -> Unit) {
+    kotlin.concurrent.thread(isDaemon = true, name = "HauskaufCamera") {
+        val result = runCatching {
+            val folder = File(System.getProperty("user.home"), "Pictures/Hauskauf-Assistent")
+            check(folder.isDirectory || folder.mkdirs())
+            val target = File(folder, "Foto-${java.util.UUID.randomUUID()}.jpg")
+            val helper = Files.createTempFile("HauskaufCamera", ".bin")
+            try {
+                checkNotNull(PhotoAccess::class.java.getResourceAsStream("/HauskaufCamera")).use {
+                    Files.copy(it, helper, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                }
+                check(helper.toFile().setExecutable(true, true))
+                when (ProcessBuilder(helper.toString(), target.path).start().waitFor()) {
+                    0 -> checkNotNull(localImage(target.path)).path
+                    2 -> null
+                    else -> error("Kamera nicht verfügbar")
+                }
+            } finally {
+                Files.deleteIfExists(helper)
+            }
+        }
+        EventQueue.invokeLater {
+            result.fold({ path -> if (path != null) selected(path) }, { failure() })
+        }
+    }
+}
+
 internal val desktopPhotos = PhotoAccess(
+    capture = if (System.getProperty("os.name").startsWith("Mac")) ::captureOnMac else null,
+    storageHint = "Neue Aufnahmen liegen unter Bilder/Hauskauf-Assistent.",
     choose = { selected, failure ->
         EventQueue.invokeLater {
             val file = runCatching {

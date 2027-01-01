@@ -28,6 +28,12 @@ private class BrowserJournalStore : JournalStore {
     private var baseline: String? = null
     private var sessionOnly = false
 
+    // A temporary tab may still share references with the durable journal.
+    fun canRelease(ref: String): Boolean = !sessionOnly || try {
+        storage.getItem(key)?.let { !decode(it).referencesPhoto(ref) } ?: true
+    } catch (_: JsException) { false }
+      catch (_: Exception) { false }
+
     override val warning: String?
         get() = if (sessionOnly) "Nur in diesem Browser-Tab gespeichert. Beim Schließen geht dieser Stand verloren." else null
     override val status: String get() = warning ?: "Lokaler Browserspeicher"
@@ -88,14 +94,16 @@ private class BrowserJournalStore : JournalStore {
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     val root = document.getElementById("root") ?: document.body ?: error("Kein Browserbereich für die App")
-    val session = runCatching { Session(BrowserJournalStore()) }.getOrNull()
+    val store = BrowserJournalStore()
+    val photos = browserPhotos(store::canRelease)
+    val session = runCatching { Session(store) }.getOrNull()
     ComposeViewport(root) {
         if (session == null) ErrorPage("Die Browserakte konnte nicht gelesen werden. Sie wurde nicht überschrieben.")
         else {
             val action: (@Composable () -> Unit)? = if (supportsFullscreen()) {
                 { FullscreenButton() }
             } else null
-            CompositionLocalProvider(LocalScreenAction provides action) { App(session, ::localTime, backupAccess = browserBackup) }
+            CompositionLocalProvider(LocalScreenAction provides action) { App(session, ::localTime, photoAccess = photos, backupAccess = browserBackup) }
         }
     }
 }
@@ -140,6 +148,7 @@ private fun FullscreenButton() {
 }
 
 private val browserBackup = BackupAccess(
+    saveArchive = ::saveBrowserArchive,
     save = { name, content, failed -> downloadBackup(name, content, failed) },
     open = { selected, failed -> chooseBackup(selected, failed) }
 )

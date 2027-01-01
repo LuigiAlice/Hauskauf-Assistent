@@ -3,6 +3,22 @@ package de.hauskauf
 import kotlin.test.*
 
 class JournalTest {
+    @Test fun objectPlaceAndCriterionPhotosStaySeparateAfterReload() {
+        val journal = Journal().add("Test")
+        val house = journal.houses.single().attachObjectPhoto("objekt", "Mo")
+        assertTrue(house.photosFor(1, null).isEmpty())
+        val updated = house.attachPlacePhoto(1, "ort", "Di")
+            .recordAtPlace("R11", 1, PointText(photos = listOf(PhotoLink("frage", "Mi"))))
+        val json = kotlinx.serialization.json.Json
+        val saved = json.encodeToString(Journal.serializer(), journal.replace(updated))
+        val restored = json.decodeFromString(Journal.serializer(), saved).validatedBackup().houses.single()
+        assertEquals("objekt", restored.photosFor(null, null).single().reference)
+        assertEquals("ort", restored.photosFor(1, null).single().reference)
+        assertEquals("frage", restored.photoGalleryEntries().single { it.questionId == "R11" }.photo.reference)
+        val export = restored.bundleCopy(mapOf("frage" to "fotos/foto-001.jpg"))
+        assertEquals("fotos/foto-001.jpg", export.photoLinks().single().reference)
+    }
+
     @Test fun backupRejectsCyclesAndMissingParents() {
         val journal = Journal().add("Test").validatedBackup()
         val house = journal.houses.single()

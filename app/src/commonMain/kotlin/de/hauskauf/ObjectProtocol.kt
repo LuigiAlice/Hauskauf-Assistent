@@ -646,45 +646,52 @@ private fun BundleExportDialog(
     var exporting by remember { mutableStateOf(false) }
     var exportError by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
+    var previewPhoto by remember { mutableStateOf<PhotoLink?>(null) }
+    previewPhoto?.let { photo ->
+        PhotoPreviewDialog(photo, "Foto im Objektpaket", photoAccess) { previewPhoto = null }
+    }
     AlertDialog(
         onDismissRequest = { if (!exporting) dismiss() },
         title = { Text("Objektpaket erstellen") },
         text = {
-            Column(Modifier.fillMaxWidth().heightIn(max = 540.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Das ZIP enthält Bericht und Daten dieses Objekts. Fotos starten abgewählt. Gewählte Bilder werden verkleinert und ohne Quellmetadaten eingebettet.")
-                Text("Das ZIP ist unverschlüsselt. Notizen, Kontakte, Finanzangaben und Innenräume können persönlich oder identifizierend sein. Prüfe das Paket vor einer Weitergabe.")
-                TextButton({ showPreview = !showPreview }) {
-                    Text(if (showPreview) "Berichtsvorschau ausblenden" else "Berichtsvorschau anzeigen")
-                }
-                if (showPreview) {
-                    Surface(color = Fog, shape = edge) {
-                        Column(Modifier.fillMaxWidth().heightIn(max = 200.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
-                            Text(house.bundleCopy(selected.associateWith { it }).protocol().asText(), color = Ink)
-                        }
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 540.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    Text("Das ZIP enthält Bericht und Daten dieses Objekts. Fotos starten abgewählt. Gewählte Bilder werden verkleinert und ohne Quellmetadaten eingebettet.")
+                    Text("Das ZIP ist unverschlüsselt. Notizen, Kontakte, Finanzangaben und Innenräume können persönlich oder identifizierend sein. Prüfe das Paket vor einer Weitergabe.")
+                    TextButton({ showPreview = !showPreview }) {
+                        Text(if (showPreview) "Berichtsvorschau ausblenden" else "Berichtsvorschau anzeigen")
                     }
-                }
-                if (entries.isEmpty()) Hint("Noch keine Fotos vorhanden.")
-                if (exportError) Hint("Das Paket konnte nicht vollständig erstellt werden. Prüfe, ob die gewählten Bilder noch erreichbar sind.")
-                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    entries.forEach { (reference, contexts) ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                .clickable(enabled = !exporting) { selected = if (reference in selected) selected - reference else selected + reference },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(reference in selected, enabled = !exporting, onCheckedChange = {
-                                selected = if (it) selected + reference else selected - reference
-                            })
-                            Column(Modifier.weight(1f)) {
-                                Text(contexts.first().photo.caption.ifBlank { "Foto" }, color = Ink)
-                                Hint(contexts.joinToString(" · ") { context ->
-                                    context.questionId?.let { "${context.location} · $it" } ?: context.location
-                                })
+                    if (showPreview) {
+                        Surface(color = Fog, shape = edge) {
+                            Column(Modifier.fillMaxWidth().heightIn(max = 200.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
+                                Text(house.bundleCopy(selected.associateWith { it }).protocol().asText(), color = Ink)
                             }
                         }
                     }
+                    if (entries.isEmpty()) Hint("Noch keine Fotos vorhanden.")
+                    if (exportError) Hint("Das Paket konnte nicht vollständig erstellt werden. Prüfe, ob die gewählten Bilder noch erreichbar sind.")
                 }
-                if (exporting) Hint("Bilder werden bereinigt und das ZIP vorbereitet …")
+                itemsIndexed(entries.entries.toList(), key = { _, pair -> pair.key }) { index, (reference, contexts) ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                            .clickable(enabled = !exporting) { selected = if (reference in selected) selected - reference else selected + reference },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(reference in selected, enabled = !exporting, onCheckedChange = {
+                            selected = if (it) selected + reference else selected - reference
+                        })
+                        val photo = contexts.first().photo
+                        Box(Modifier.width(72.dp)) {
+                            PhotoThumbnail(photo, index, photoAccess) { previewPhoto = photo }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Hint(contexts.joinToString(" · ") { context ->
+                                context.questionId?.let { "${context.location} · $it" } ?: context.location
+                            })
+                        }
+                    }
+                }
+                if (exporting) item { Hint("Bilder werden bereinigt und das ZIP vorbereitet …") }
             }
         },
         confirmButton = {

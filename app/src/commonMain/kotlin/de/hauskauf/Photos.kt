@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.Serializable
+import kotlinx.coroutines.isActive
 
 @Serializable
 data class PhotoLink(val reference: String, val permissionConfirmedAt: String, val caption: String = "")
@@ -27,6 +28,7 @@ class PhotoAccess(
     val preview: suspend (String, Int) -> ImageBitmap?,
     val release: (String) -> Unit = {},
     val capture: (((String) -> Boolean, () -> Unit) -> Unit)? = null,
+    val storageHint: String? = null,
     val exportJpeg: suspend (String, Int) -> ByteArray? = { _, _ -> null }
 )
 
@@ -140,6 +142,8 @@ internal fun PhotoDialog(
     updateCaption: (Int?, String, String) -> Unit,
     dismiss: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
+    val accept: (String) -> Boolean = { scope.isActive && attach(it) }
     var permission by remember(placeId) { mutableStateOf(false) }
     var failure by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<PhotoLink?>(null) }
@@ -153,6 +157,7 @@ internal fun PhotoDialog(
             ) {
                 Hint(placeId?.let(house::path) ?: house.name)
                 Hint("Wähle eigene JPEG- oder PNG-Fotos aus dem Album oder Ordner dieses Hauses. Verwende Fotos ohne Personen, private Unterlagen oder identifizierende Zählerdetails. Die Originale bleiben im Album oder Ordner und können je nach Geräteeinstellung synchronisiert werden.")
+                access.storageHint?.let { Hint(it) }
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .toggleable(permission, role = Role.Checkbox, onValueChange = { permission = it }),
@@ -164,17 +169,17 @@ internal fun PhotoDialog(
                 Button(enabled = permission, onClick = {
                     permission = false
                     failure = false
-                    access.choose(attach, { failure = true })
+                    access.choose(accept, { failure = true })
                 }) { Text("Lokales Foto auswählen") }
                 access.capture?.let { capture ->
                     Button(enabled = permission, onClick = {
                         permission = false
                         failure = false
-                        capture(attach) { failure = true }
+                        capture(accept) { failure = true }
                     }) { Text("Mit Kamera aufnehmen") }
                 }
-                if (failure) Hint("Dieses Bild ist lokal nicht verfügbar oder konnte nicht geöffnet werden.")
-                val linked = placeId?.let { house.placeNotes[it]?.photos } ?: house.objectPhotos
+                if (failure) Hint("Foto nicht verfügbar. Prüfe Kamerazugriff, Bildformat und freien Speicherplatz.")
+                val linked = house.photosFor(placeId, null)
                 val visitsWithPhotos = placeId?.let { id ->
                     house.visits.asReversed().filter { it.photos[id].orEmpty().isNotEmpty() }
                 }.orEmpty()
@@ -231,7 +236,7 @@ internal fun PhotoThumbnails(
 }
 
 @Composable
-private fun PhotoThumbnail(photo: PhotoLink, index: Int, access: PhotoAccess, onClick: () -> Unit) {
+internal fun PhotoThumbnail(photo: PhotoLink, index: Int, access: PhotoAccess, onClick: () -> Unit) {
     var thumbnail by remember(photo.reference) { mutableStateOf<ImageBitmap?>(null) }
     var loaded by remember(photo.reference) { mutableStateOf(false) }
     LaunchedEffect(photo.reference) {
@@ -265,26 +270,34 @@ private fun PhotoThumbnail(photo: PhotoLink, index: Int, access: PhotoAccess, on
 }
 
 @Composable
-private fun PhotoPreviewDialog(photo: PhotoLink, label: String, access: PhotoAccess, dismiss: () -> Unit) {
+internal fun PhotoPreviewDialog(photo: PhotoLink, label: String, access: PhotoAccess, dismiss: () -> Unit) {
     var loading by remember(photo.reference) { mutableStateOf(true) }
     var image by remember(photo.reference) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(photo.reference) {
-        image = access.preview(photo.reference, 1280)
+        image = access.preview(photo.reference, 2048)
         loading = false
     }
     val current = image
-    AlertDialog(
+    androidx.compose.ui.window.Dialog(
         onDismissRequest = dismiss,
-        title = { Text("Foto ansehen") },
-        text = {
-            if (current != null) {
-                Image(current, label, Modifier.fillMaxWidth().heightIn(max = 420.dp))
-            } else {
-                if (loading) CircularProgressIndicator() else Hint("Foto nicht erreichbar. Prüfe den Speicherort und die Leseberechtigung.")
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            Modifier.fillMaxSize().background(Ink).safeDrawingPadding().padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Foto ansehen", Modifier.weight(1f), color = Sage)
+                TextButton(dismiss) { Text("Schließen", color = Sage) }
             }
-        },
-        confirmButton = { TextButton(dismiss) { Text("Schließen") } }
-    )
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                if (current != null) Image(current, label, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                else if (loading) CircularProgressIndicator(color = Sage)
+                else Text("Foto nicht erreichbar. Prüfe Speicherort und Leseberechtigung.", color = Sage)
+            }
+            if (photo.caption.isNotBlank()) Text(photo.caption, color = Sage, maxLines = 4)
+        }
+    }
 }
 
 

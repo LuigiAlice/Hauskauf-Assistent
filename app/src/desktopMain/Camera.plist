@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>de.hauskauf.assistent.camera</string>
+  <key>CFBundleName</key><string>Hauskauf-Assistent</string>
+  <key>NSCameraUsageDescription</key><string>Ein Foto für die Hausakte aufnehmen.</string>
+</dict>
+</plist>

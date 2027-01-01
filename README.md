@@ -18,17 +18,17 @@ Neue Objekte enthalten alle 30 Bereichstypen und 15 Raumtypen mit passenden Prü
 
 Im **Protokoll** kannst du die gespeicherten Befunde, Notizen und Prüfergebnisse eines Objekts nachlesen und als Text kopieren. Fotos erscheinen als Quellenangaben. [Objektprotokoll](docs/Start.md#objektprotokoll)
 
-**Stand vom 31.12.2026.** Android-APK und Mac-App sind gebaut. 24 JVM-Tests sowie beide Android-Durchläufe sind bestanden. Die grafische Mac-Prüfung steht offen. [Abnahme](docs/Implementierungsplan.md#abnahme-des-objektprotokolls)
+**Stand vom 01.01.2027.** Android-APK, Mac-App und Web-App sind gebaut. 28 Desktoptests und beide Android-Durchläufe sind bestanden. Die grafische Mac-Prüfung und physische Kameratests stehen offen. [Abnahme](docs/Implementierungsplan.md#abnahme-der-fotofunktionen)
 
 ## Web-App
 
-Die Browserfassung speichert ihre Akte lokal im `localStorage` des jeweiligen Browsers. Sie synchronisiert keine Daten und lädt keine Akte hoch. Der Web-Build entsteht mit `./gradlew :app:wasmJsBrowserDistribution`. Die [Web-App auf GitHub Pages](https://luigialice.github.io/Hauskauf-Assistent/) wird aus dem Workflow in `.github/workflows/pages.yml` gebaut und veröffentlicht. Im Protokoll kannst du eine JSON-Sicherung herunterladen und wieder einspielen. Bei einer Warnung zum Tab-Speicher vor dem Schließen sichern. Fotozugriff, Dokumentverknüpfungen und ZIP-Export sind den nativen Apps vorbehalten.
+Die Browserfassung speichert ihre Akte lokal im `localStorage` des jeweiligen Browsers. Sie synchronisiert keine Daten und lädt keine Akte hoch. Der Web-Build entsteht mit `./gradlew :app:wasmJsBrowserDistribution`. Die [Web-App auf GitHub Pages](https://luigialice.github.io/Hauskauf-Assistent/) wird aus dem Workflow in `.github/workflows/pages.yml` gebaut und veröffentlicht. Im Protokoll kannst du eine JSON-Sicherung herunterladen und wieder einspielen. Bei einer Warnung zum Tab-Speicher vor dem Schließen sichern. Android, Mac und Web unterstützen Fotoauswahl, Kamera bei verfügbarer Hardware, Vollbild und den ZIP-Bericht mit ausgewählten Fotos. Der Browser speichert Bildkopien lokal in IndexedDB. Dokumentverknüpfungen bleiben den nativen Apps vorbehalten.
 
 ## Zielbild für Version 1
 
 Vor der Suche legen private Käufer einmal ihren Finanzrahmen, das Suchgebiet und persönliche Muss- und Wunschkriterien fest. Sie suchen selbst auf Portalen und legen interessante Häuser von Hand an. Die App begleitet die Inseratsprüfung, Vorbereitung, beliebig viele Besichtigungen, Nachbereitung und den Vergleich. Die Entscheidung je Haus bleibt offen, bis der Käufer „Ja, passt zu mir“ oder „Nein, passt nicht zu mir“ wählt.
 
-Version 1 ist vollständig offline und ohne KI geplant. Tipps und Checklisten sind mitgeliefert. Fotos liegen in der Systemgalerie, je Haus in einem eigenen Album oder Ordner. Bestehende Bilder lassen sich gesammelt verknüpfen. Die App speichert nur Verweise und Zuordnungen. Offline sind nur lokal verfügbare und freigegebene Bilder sichtbar. Die Galerie kann unabhängig von der App mit einer Cloud synchronisieren. PDF und [Objekt-ZIP](docs/Produktidee.md#objekt-exportieren) entstehen lokal. Über eine spätere externe Auswertung entscheidet der Nutzer. Sammelauswahl, Kameraaufnahme, PDF und ZIP bleiben geplant.
+Version 1 ist vollständig offline und ohne KI geplant. Tipps und Checklisten sind mitgeliefert. Fotos liegen in der Systemgalerie, je Haus in einem eigenen Album oder Ordner. Bestehende Bilder lassen sich gesammelt verknüpfen. Die App speichert nur Verweise und Zuordnungen. Offline sind nur lokal verfügbare und freigegebene Bilder sichtbar. Die Galerie kann unabhängig von der App mit einer Cloud synchronisieren. PDF und [Objekt-ZIP](docs/Produktidee.md#objekt-exportieren) entstehen lokal. Über eine spätere externe Auswertung entscheidet der Nutzer. Die Sammelauswahl bleibt geplant.
 
 ## Einstieg
 
