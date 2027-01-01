@@ -333,10 +333,16 @@ internal fun PointEditor(
             .forEach { releaseIfUnused(it.reference) }
         cancel()
     }
+    BoxWithConstraints {
     AlertDialog(onDismissRequest = ::cancelEditor,
         title = { Heading("${prompt.id} · Eintrag") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                Modifier.heightIn(max = maxHeight * 0.62f)
+                    .verticalScroll(rememberScrollState())
+                    .testTag("point-editor-scroll-content"),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Hint(context)
                 Text(prompt.question)
                 photoAccess?.let { access ->
@@ -509,4 +515,5 @@ internal fun PointEditor(
             }
         },
         dismissButton = { TextButton(::cancelEditor) { Text("Abbrechen") } })
+    }
 }
