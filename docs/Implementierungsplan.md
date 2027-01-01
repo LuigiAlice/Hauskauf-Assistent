@@ -84,9 +84,13 @@ Bei älteren JSON-Strukturen gelten fehlende Typen als `null` und fehlende Text-
 
 ## Abnahme für GPT Luna Max
 
+### HTML-Ansicht ohne Canvas (E-128)
+
+01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. Auf localhost öffnete ein nicht persistentes WKWebView bei deaktiviertem Canvas ohne simulierten Bildtakt die sichtbare HTML-Startseite. Leeres Chromium-Profil mit Touch und blockiertem Canvas in der HTML-Ansicht bei 820 × 1180 CSS-Pixeln. Testhaus angelegt, Inserat und Ort beantwortet, nach Neuladen beide Einträge im Protokoll geprüft. HTML im Kommentar blieb Text. Vollansicht zeigte dasselbe Objekt und die Antwort. Test auf physischem iPad offen.
+
 ### Alternative Anzeige für Tablets (E-127)
 
-01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. In leeren Chromium-Profilen mit Touch bei 820 × 1180 CSS-Pixeln und Pixeldichte 2 die Startansicht, Eingabe „Testhaus“ und geöffnete Objektstruktur in beiden Modi per Screenshot verglichen. Nach Drehung auf 1180 × 820 war die Zeichenfläche 440 × 820 CSS-Pixel groß. Im isolierten WKWebView mit simulierten Animationstakten enthielt die 2D-Fläche unterschiedliche Farbwerte. Physisches iPad und Ursache der leeren Anzeige bleiben offen.
+01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. In leeren Chromium-Profilen mit Touch bei 820 × 1180 CSS-Pixeln und Pixeldichte 2 die Startansicht, Eingabe „Testhaus“ und geöffnete Objektstruktur in beiden Modi per Screenshot verglichen. Nach Drehung auf 1180 × 820 war die Zeichenfläche 440 × 820 CSS-Pixel groß. Im isolierten WKWebView mit simulierten Animationstakten enthielt die 2D-Fläche unterschiedliche Farbwerte. Nach [Pages-Lauf 53194558296](https://github.com/LuigiAlice/Hauskauf-Assistent/actions/runs/53194558296) dieselben Tests erfolgreich auf der öffentlichen Seite wiederholt. Physisches iPad und Ursache der leeren Anzeige bleiben offen.
 
 ### Webstart in Safari (E-125)
 
@@ -692,3 +696,4 @@ Bei jeder weiteren Entscheidung unten eine neue Zeile mit fortlaufender Nummer, 
 | E-125 | 01.01.2027 | Webstart bis zum ersten Compose-Frame sichtbar machen | In Safari blieb bei Startproblemen eine leere Fläche | HTML zeigt Ladestatus, prüft WebAssembly GC und bietet bei Fehlern oder langer Wartezeit erneutes Laden an. Speicherung unverändert | umgesetzt, iPad-Test offen |
 | E-126 | 01.01.2027 | Web-Zeichenfläche an die App-Breite aus Design.kt anpassen | Auf dem Tablet beanspruchten leere Seitenränder Grafikspeicher | Maximal 440 CSS-Pixel breit und zentriert. Startfehler bei WebAssembly und Grafik nach Möglichkeit unterscheiden | WebKit geprüft, iPad-Test offen |
 | E-127 | 01.01.2027 | Startsignal aus E-125 auf den Zeichenlauf verschieben und alternative Anzeige anbieten | Nach der Ladeanzeige blieb die Seite auf dem iPad leer | ?grafik=2d kopiert das Skiko-Bild nach Zeichenvorgängen auf ein zweites Canvas. Zusätzlicher Grafikaufwand nur auf Wunsch. Eingabe und Speicher bleiben unverändert | lokal geprüft, iPad-Test offen |
+| E-128 | 01.01.2027 | HTML-Ansicht als Ausweichweg für E-127 | Die 2D-Kopie blieb auf dem betroffenen iPad ebenfalls leer | Native Formulare ohne ComposeViewport, Canvas oder WebGL. Bestehende Speicherlogik für Objekte, Ortsfragen, Inserat, Makler, Protokoll und JSON. Vollansicht bleibt verfügbar | lokal geprüft, iPad-Test offen |
