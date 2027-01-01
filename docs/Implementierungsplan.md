@@ -84,9 +84,15 @@ Bei älteren JSON-Strukturen gelten fehlende Typen als `null` und fehlende Text-
 
 ## Abnahme für GPT Luna Max
 
+### Alternative Anzeige für Tablets (E-127)
+
+01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. In leeren Chromium-Profilen mit Touch bei 820 × 1180 CSS-Pixeln und Pixeldichte 2 die Startansicht, Eingabe „Testhaus“ und geöffnete Objektstruktur in beiden Modi per Screenshot verglichen. Nach Drehung auf 1180 × 820 war die Zeichenfläche 440 × 820 CSS-Pixel groß. Im isolierten WKWebView mit simulierten Animationstakten enthielt die 2D-Fläche unterschiedliche Farbwerte. Physisches iPad und Ursache der leeren Anzeige bleiben offen.
+
 ### Webstart in Safari (E-125)
 
-01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. Temporärer WKWebView-Test mit leerem Profil auf localhost bei 820 × 1180 CSS-Pixeln. Die Zeichenfläche war nach E-126 auf 440 CSS-Pixel Breite begrenzt. WebGL zeichnete, „Objekt anlegen“ wurde erreichbar und die Startanzeige verschwand. Simulierte Skriptblockade und fehlendes WebAssembly zeigten jeweils den passenden Hinweis mit „Erneut laden“. Das verdeckte Testfenster nutzte simulierte Animationstakte. Sichtprüfung auf einem echten iPad, langsame Verbindung und veröffentlichter neuer Stand bleiben offen.
+01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. Temporärer WKWebView-Test mit leerem Profil auf localhost bei 820 × 1180 CSS-Pixeln. Die Zeichenfläche war nach E-126 auf 440 CSS-Pixel Breite begrenzt. WebGL zeichnete, „Objekt anlegen“ wurde erreichbar und die Startanzeige verschwand. Simulierte Skriptblockade und fehlendes WebAssembly zeigten jeweils den passenden Hinweis mit „Erneut laden“. Das verdeckte Testfenster nutzte simulierte Animationstakte. Sichtprüfung auf einem echten iPad und langsame Verbindung bleiben offen.
+
+01.01.2027, [Pages-Lauf 53192815253](https://github.com/LuigiAlice/Hauskauf-Assistent/actions/runs/53192815253) für 4efa4639 erfolgreich. Öffentliche URL mit `?v=4efa4639` in isolierten Profilen geprüft. WKWebView mit simulierten Animationstakten erreichte „Objekt anlegen“. Chromium mit Touch-Emulation bei 820 × 1180 und Pixeldichte 2 zeigte im Screenshot das zentrierte Formular. Die Ursache auf dem gemeldeten Gerät bleibt offen.
 
 ### Abnahme des Stifts auf Ergebniskarten
 
@@ -685,3 +691,4 @@ Bei jeder weiteren Entscheidung unten eine neue Zeile mit fortlaufender Nummer, 
 | E-124 | 01.01.2027 | E-102 und E-103 erweitern | Fotos vor dem Export unterscheiden und nur im richtigen Kontext zeigen | Vollbild, Miniaturen im ZIP-Dialog, getrennter Objekt- und Ortsbezug, Bereinigung verworfener Verweise | umgesetzt |
 | E-125 | 01.01.2027 | Webstart bis zum ersten Compose-Frame sichtbar machen | In Safari blieb bei Startproblemen eine leere Fläche | HTML zeigt Ladestatus, prüft WebAssembly GC und bietet bei Fehlern oder langer Wartezeit erneutes Laden an. Speicherung unverändert | umgesetzt, iPad-Test offen |
 | E-126 | 01.01.2027 | Web-Zeichenfläche an die App-Breite aus Design.kt anpassen | Auf dem Tablet beanspruchten leere Seitenränder Grafikspeicher | Maximal 440 CSS-Pixel breit und zentriert. Startfehler bei WebAssembly und Grafik nach Möglichkeit unterscheiden | WebKit geprüft, iPad-Test offen |
+| E-127 | 01.01.2027 | Startsignal aus E-125 auf den Zeichenlauf verschieben und alternative Anzeige anbieten | Nach der Ladeanzeige blieb die Seite auf dem iPad leer | ?grafik=2d kopiert das Skiko-Bild nach Zeichenvorgängen auf ein zweites Canvas. Zusätzlicher Grafikaufwand nur auf Wunsch. Eingabe und Speicher bleiben unverändert | lokal geprüft, iPad-Test offen |

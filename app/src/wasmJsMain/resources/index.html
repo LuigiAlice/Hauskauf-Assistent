@@ -36,19 +36,87 @@
     <p role="status">Die App wird geladen …</p>
     <noscript>Bitte aktiviere JavaScript in den Safari-Einstellungen und lade die Seite erneut.</noscript>
     <button hidden type="button" onclick="location.reload()">Erneut laden</button>
+    <p hidden><a href="?grafik=2d">Mit alternativer Anzeige öffnen</a></p>
   </section>
   <script>
     (function () {
       const panel = document.getElementById('startup');
+      const alternate = new URLSearchParams(location.search).get('grafik') === '2d';
+      let drawn = false;
       const timer = setTimeout(function () {
         hint('Der Start dauert länger. Prüfe deine Internetverbindung und lade die Seite bei Bedarf erneut.');
       }, 20000);
       function hint(message) {
         clearTimeout(timer);
-        if (!panel.isConnected) return;
+        panel.hidden = false;
         panel.querySelector('p').textContent = message;
         panel.querySelector('button').hidden = false;
+        panel.querySelector('a').parentElement.hidden = alternate;
       }
+      function graphicsFailed() {
+        hint('Die Grafik konnte nicht angezeigt werden. Schließe andere grafikintensive Apps und lade die Seite erneut.');
+      }
+
+      // Skiko submits WebGL commands after Compose returns from drawing.
+      // Copy before the browser discards the frame, without a polling loop.
+      let source, display, queued = false;
+      function scheduleCopy() {
+        if (queued) return;
+        queued = true;
+        queueMicrotask(present);
+      }
+      function followLayerUpdates() {
+        // Compose may redraw a child layer without invoking the root draw modifier.
+        // Observe only this Skiko context. Leave other canvases (photos) untouched.
+        const gl = source.getContext('webgl2');
+        if (!gl) return false;
+        for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+          const draw = gl[name];
+          gl[name] = function (...args) {
+            draw.apply(gl, args);
+            scheduleCopy();
+          };
+        }
+        return true;
+      }
+      function present() {
+        queued = false;
+        if (!source) {
+          const host = Array.from(document.querySelectorAll('#root div')).find(el => el.shadowRoot);
+          source = host && host.shadowRoot.querySelector('canvas');
+          if (source) source.addEventListener('webglcontextlost', graphicsFailed);
+          if (alternate) {
+            if (!source || !followLayerUpdates()) return graphicsFailed();
+            const copy = document.createElement('canvas');
+            copy.setAttribute('aria-hidden', 'true');
+            copy.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none';
+            display = copy.getContext('2d', {alpha: false});
+            if (!display) return graphicsFailed();
+            source.after(copy);
+          }
+        }
+        if (source && (!source.width || !source.height)) return;
+        if (alternate) {
+          if (!display) return;
+          const copy = display.canvas;
+          if (copy.width !== source.width || copy.height !== source.height) {
+            copy.width = source.width;
+            copy.height = source.height;
+          }
+          if (copy.style.width !== source.style.width) copy.style.width = source.style.width;
+          if (copy.style.height !== source.style.height) copy.style.height = source.style.height;
+          try { display.drawImage(source, 0, 0); }
+          catch (_) { return graphicsFailed(); }
+        }
+        if (!drawn) {
+          drawn = true;
+          clearTimeout(timer);
+          panel.hidden = true;
+        }
+      }
+      window.houseFrameDrawn = function () {
+        if (!drawn || alternate) scheduleCopy();
+      };
       // Minimal WebAssembly module with one empty GC struct.
       if (!window.WebAssembly || !WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,3,1,95,0]))) {
         hint('WebAssembly GC ist nicht verfügbar. Auf dem iPad brauchst du mindestens iPadOS 18.2. Prüfe, ob Safari WebAssembly für diese Seite zulässt.');
@@ -60,10 +128,8 @@
           hint('Das WebAssembly-Modul konnte nicht gestartet werden. Prüfe, ob ein Systemupdate verfügbar ist, und lade die Seite erneut.');
           return;
         }
-        if (cause && /webgl|create surface|graphics context/i.test(cause.message)) {
-          hint('Die Grafik konnte nicht starten. Schließe andere grafikintensive Apps und lade die Seite erneut.');
-          return;
-        }
+        if (cause && /webgl|create surface|graphics context/i.test(cause.message)) return graphicsFailed();
+        if (drawn) return;
         hint('Die App konnte nicht starten. Lade die Seite erneut und prüfe, ob ein Inhaltsblocker Dateien dieser Website blockiert.');
       }
       window.addEventListener('error', failed, { once: true });
@@ -76,7 +142,7 @@
         document.head.appendChild(script);
       }
       load('photos.js?v=20270101', function () {
-        load('app.js?v=20270101-start', null);
+        load('app.js?v=20270101-frame', null);
       });
     })();
   </script>

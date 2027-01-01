@@ -1,10 +1,12 @@
 package de.hauskauf
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -98,18 +100,23 @@ fun main() {
     val photos = browserPhotos(store::canRelease)
     val session = runCatching { Session(store) }.getOrNull()
     ComposeViewport(root) {
-        LaunchedEffect(Unit) {
-            withFrameNanos { document.getElementById("startup")?.remove() }
-        }
-        if (session == null) ErrorPage("Die Browserakte konnte nicht gelesen werden. Sie wurde nicht überschrieben.")
-        else {
-            val action: (@Composable () -> Unit)? = if (supportsFullscreen()) {
-                { FullscreenButton() }
-            } else null
-            CompositionLocalProvider(LocalScreenAction provides action) { App(session, ::localTime, photoAccess = photos, backupAccess = browserBackup) }
+        Box(Modifier.drawWithContent {
+            drawContent()
+            frameDrawn()
+        }, propagateMinConstraints = true) {
+            if (session == null) ErrorPage("Die Browserakte konnte nicht gelesen werden. Sie wurde nicht überschrieben.")
+            else {
+                val action: (@Composable () -> Unit)? = if (supportsFullscreen()) {
+                    { FullscreenButton() }
+                } else null
+                CompositionLocalProvider(LocalScreenAction provides action) { App(session, ::localTime, photoAccess = photos, backupAccess = browserBackup) }
+            }
         }
     }
 }
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun frameDrawn(): Unit = js("window.houseFrameDrawn()")
 
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun localTime(): String = js("new Date().toLocaleDateString('de-DE') + ' · ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })")
