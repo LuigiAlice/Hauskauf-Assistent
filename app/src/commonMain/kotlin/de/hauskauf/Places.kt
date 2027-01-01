@@ -73,9 +73,8 @@ internal fun ObjectPage(
             }
         }
         item {
-            Sheet {
-                Heading("Prüffortschritt")
-                Text("${overallProgress.answered} von ${overallProgress.total} Fragen bearbeitet", color = Ink)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                Hint("${overallProgress.answered}/${overallProgress.total} Fragen bearbeitet")
                 if (overallProgress.concerns > 0) {
                     Hint("${overallProgress.concerns} Auffälligkeiten oder offene Punkte", Pine)
                 }

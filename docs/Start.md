@@ -102,7 +102,9 @@ Im Objektbereich öffnet **Alle Fotos** die Galerie dieses Hauses. Suche nach Or
 
 ## Antworten und persönliche Kommentare
 
-Bei unbeantworteten Ja/Nein-Fragen kannst du **Ja** oder **Nein** direkt auf der Fragenkarte speichern. Sobald eine Antwort vorhanden ist, verschwinden diese Schnellantworten. Zum Ändern öffnest du **Antwort und Kommentar** beziehungsweise den Stift. Im leeren Antwortfeld des Editors stehen Ja/Nein-Schnellantworten bereit, auch bei Frageanfängen wie **Muss …?** und **Soll …?**. Bei Auffälligkeiten kannst du Dringlichkeit, grobe Kosten und eine empfohlene Fachprüfung festhalten. So könnte ein Eintrag zu R61 im Bad des Erdgeschosses aussehen.
+Bei **Inserat** und **Makler** öffnet **Suche** das Suchfeld. **Fertig** erhält den Suchbegriff, **Zurücksetzen** entfernt ihn. Tippe bei **Makler** auf die aktuelle Phase, um zwischen **Vorher**, **Vor Ort** und **Danach** zu wechseln. Im Protokoll öffnet **Suche & Filter** die Auswahl.
+
+Bei unbeantworteten Ja/Nein-Fragen kannst du **Ja** oder **Nein** direkt auf der Fragenkarte speichern. Sobald eine Antwort vorhanden ist, verschwinden diese Schnellantworten. Zum Ändern öffnest du den Stift rechts oben. Im leeren Antwortfeld des Editors stehen Ja/Nein-Schnellantworten bereit, auch bei Frageanfängen wie **Muss …?** und **Soll …?**. Bei Auffälligkeiten kannst du Dringlichkeit, grobe Kosten und eine empfohlene Fachprüfung festhalten. So könnte ein Eintrag zu R61 im Bad des Erdgeschosses aussehen.
 
 | Feld | Beispiel | Wirkung |
 |---|---|---|
@@ -113,7 +115,7 @@ Bei unbeantworteten Ja/Nein-Fragen kannst du **Ja** oder **Nein** direkt auf der
 | Quelle oder Beleg | Exposé, Seite 3 | Kurzer Verweis auf Unterlage oder Gespräch |
 | Haken an der Frage | Bleibt vorerst leer | Markiert nur, dass du die Frage bearbeitet hast |
 
-Als Prüfergebnis kannst du **Unauffällig**, **Auffällig**, **Unklar**, **Nicht zugänglich** oder **Entfällt** wählen. Ein Haken bedeutet nicht automatisch „unauffällig“. Die Herkunft kann **Selbst beobachtet**, **Verkäufer oder Makler**, **Unterlage**, **Fachperson** oder eine sonstige Quelle sein. **Speichern** übernimmt alle Angaben. Unter **Eintrag bearbeiten** lässt sich jedes Feld ändern oder leeren. **Abbrechen** verwirft die aktuellen Änderungen. Beim Makler bedeutet der Haken „gefragt“.
+Als Prüfergebnis kannst du **Unauffällig**, **Auffällig**, **Unklar**, **Nicht zugänglich** oder **Entfällt** wählen. Ein Haken bedeutet nicht automatisch „unauffällig“. Die Herkunft kann **Selbst beobachtet**, **Verkäufer oder Makler**, **Unterlage**, **Fachperson** oder eine sonstige Quelle sein. **Speichern** übernimmt alle Angaben. Über den Stift lässt sich jedes Feld ändern oder leeren. **Abbrechen** verwirft die aktuellen Änderungen. Beim Makler bedeutet der Haken „gefragt“.
 
 Mit **Offenen Punkt nachhalten** ergänzst du, was noch fehlt, wer es klärt und bis wann. Markiere die Nachverfolgung später als abgeschlossen. Die Angaben erscheinen beim Kriterium und im Protokoll; offene Punkte stehen außerdem im Kaufüberblick.
 

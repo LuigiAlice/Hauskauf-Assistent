@@ -8,7 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,17 +64,40 @@ internal fun Lists(
     }
     Column(Modifier.fillMaxSize()) {
         if (!scoped) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Heading(if (section == Section.Listing) "Inserat prüfen" else "Maklerfragen")
-                if (section.ordinal >= Section.Before.ordinal) {
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Section.entries.drop(Section.Before.ordinal).forEach {
-                            FilterChip(section == it, { choose(it) }, { Text(it.title) })
+            val agent = section.ordinal >= Section.Before.ordinal
+            var phasesOpen by remember { mutableStateOf(false) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (agent) "Makler" else "Inserat", style = MaterialTheme.typography.titleMedium)
+                    Hint("$count/${prompts.size} " + if (agent) "gefragt" else "bearbeitet")
+                }
+                if (agent) Box {
+                    TextButton({ phasesOpen = true }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                        Text(section.title)
+                        ExpandIndicator(phasesOpen, compact = true)
+                    }
+                    DropdownMenu(phasesOpen, { phasesOpen = false }) {
+                        Section.entries.drop(Section.Before.ordinal).forEach { phase ->
+                            DropdownMenuItem(text = { Text(phase.title) }, onClick = {
+                                phasesOpen = false
+                                choose(phase)
+                            })
                         }
                     }
+                }
+                TextButton({ searchOpen = !searchOpen }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    Text(if (searchOpen) "Fertig" else "Suche")
+                    ExpandIndicator(searchOpen, compact = true)
+                }
+            }
+            if (searchOpen) OutlinedTextField(
+                filter, { filter = it }, Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                singleLine = true, label = { Text("Fragen und Einträge suchen") }
+            ) else if (filter.isNotBlank()) {
+                TextButton({ filter = "" }, Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                    Text(filter, Modifier.weight(1f), maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text("Zurücksetzen")
                 }
             }
         }
@@ -95,13 +118,8 @@ internal fun Lists(
                     )
                 }
             }
-        } else {
-            FilterChip(searchOpen, {
-                searchOpen = !searchOpen
-                if (!searchOpen) filter = ""
-            }, { Text("Suchen") }, modifier = Modifier.padding(horizontal = 16.dp))
         }
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        if (scoped) Column(Modifier.padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     context,
@@ -113,8 +131,6 @@ internal fun Lists(
                 )
                 Hint("$count/${prompts.size + extra.size} " + if (section.ordinal >= 2) "gefragt" else "bearbeitet")
             }
-            if (!scoped && searchOpen) OutlinedTextField(filter, { filter = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("Fragen und Einträge durchsuchen") })
         }
         key(section, filter, place) {
             val visible = prompts.filter(::matches)
@@ -132,7 +148,7 @@ internal fun Lists(
                     }
                     groups.forEach { (group, questions) ->
                         if (questions.isNotEmpty()) item {
-                            if (focused) Hint(group, Pine) else Heading(group)
+                            Hint(group, Pine)
                         }
                         items(questions, key = { it.id }) { p ->
                             val done = p.id in checked
@@ -141,15 +157,19 @@ internal fun Lists(
                                 house.pointHistory(place, p.id)
                             } else emptyList()
                             Surface(shape = edge, color = if (done) Sage else MaterialTheme.colorScheme.surface) {
-                                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-                                    Row(Modifier.fillMaxWidth().toggleable(done, role = Role.Checkbox) {
+                                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                                    Column(Modifier.fillMaxWidth().toggleable(done, role = Role.Checkbox) {
                                         save(if (scoped) house.toggleAtPlace(p.id, place) else house.toggle(p.id))
-                                    }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Checkbox(done, null)
-                                        Column(Modifier.padding(start = 12.dp)) {
-                                            Hint(p.id, Pine)
-                                            Text(p.question)
+                                    }) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Checkbox(done, null)
+                                            Hint(p.id, Pine, Modifier.weight(1f).padding(start = 10.dp))
+                                            IconButton({ editing = p to null }, Modifier.testTag("edit-${p.id}")
+                                                .semantics { contentDescription = "Antwort und Kommentar zu ${p.id} bearbeiten" }) {
+                                                PlaceActionIcon(edit = true)
+                                            }
                                         }
+                                        Text(p.question, Modifier.fillMaxWidth().padding(bottom = 6.dp))
                                     }
                                     if (entry != null) {
                                         PointSummary(entry)
@@ -157,7 +177,7 @@ internal fun Lists(
                                     }
                                     if (p.supportsYesNoQuickAnswer() && entry?.answer.isNullOrBlank()) {
                                         Row(
-                                            Modifier.fillMaxWidth().padding(start = 52.dp, bottom = 4.dp),
+                                            Modifier.fillMaxWidth().padding(bottom = 2.dp),
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             listOf("Ja", "Nein").forEach { answer ->
@@ -199,19 +219,13 @@ internal fun Lists(
                                                         }
                                                     }
                                                     previous.text?.let {
-                                                        Column(Modifier.padding(start = 52.dp, bottom = 4.dp)) {
+                                                        Column(Modifier.padding(bottom = 2.dp)) {
                                                             PointSummary(it)
                                                         }
                                                     }
                                                 }
                                             }
                                         }
-                                    }
-                                    TextButton(
-                                        { editing = p to null },
-                                        Modifier.testTag("edit-${p.id}")
-                                    ) {
-                                        Text(if (entry == null) "Antwort und Kommentar" else "Eintrag bearbeiten")
                                     }
                                     if (scoped && p.id !in suggestedIds) {
                                         val pinned = p.id in assigned

@@ -24,6 +24,8 @@ Deutschsprachiger Offline-Prototyp für private Hauskäufer in Deutschland. Andr
 
 ## Typische Änderungen
 
+Lists.kt bündelt Fortschritt, Maklerphase und Suche. Der Stift öffnet den Editor, die Frage schaltet den Haken um.
+
 Der Wasm-Einstieg stellt über LocalScreenAction den Vollbildschalter bereit. Der Zustand folgt fullscreenchange.
 
 Der Katalog öffnet Suche und Filter über `catalog-controls`. **Fertig** erhält die Filterung.

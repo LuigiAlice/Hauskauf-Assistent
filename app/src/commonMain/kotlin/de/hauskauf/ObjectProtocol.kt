@@ -429,6 +429,7 @@ internal fun ProtocolPage(
     var pendingRestore by remember { mutableStateOf<Journal?>(null) }
     var showBundleExport by remember { mutableStateOf(false) }
     var backupFailure by remember { mutableStateOf(false) }
+    var controlsOpen by remember { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(ProtocolFilter.ALL) }
     val listState = rememberLazyListState()
@@ -440,12 +441,10 @@ internal fun ProtocolPage(
 
     SelectionContainer {
         Column(Modifier.fillMaxSize()) {
-            Sheet(Sage) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Hint("Aktueller Abschnitt")
-                        Text(currentSection, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+            Surface(color = Sage) {
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(currentSection, Modifier.weight(1f), color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     TextButton(
                         onClick = { showSectionPicker = true },
                         enabled = jumpTargets.isNotEmpty(),
@@ -511,16 +510,30 @@ internal fun ProtocolPage(
                             Hint("Die JSON-Sicherung enthält die Hausakte und Verweise. Originalfotos und verknüpfte Unterlagen bleiben am bisherigen Speicherort.")
                             if (backupFailure) Hint("Die lokale Sicherung konnte nicht gelesen oder geschrieben werden.")
                         }
-                        OutlinedTextField(
-                            searchText,
-                            { searchText = it.take(200) },
-                            Modifier.fillMaxWidth().testTag("protocol-search"),
-                            singleLine = true,
-                            label = { Text("Protokoll durchsuchen") }
-                        )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            ProtocolFilter.entries.forEach { option ->
-                                FilterChip(filter == option, { filter = option }, { Text(option.label) })
+                        TextButton({ controlsOpen = !controlsOpen }) {
+                            Text(when {
+                                controlsOpen -> "Fertig"
+                                filter != ProtocolFilter.ALL || searchText.isNotBlank() -> "Filter aktiv"
+                                else -> "Suche & Filter"
+                            })
+                            ExpandIndicator(controlsOpen, compact = true)
+                        }
+                        if (controlsOpen) {
+                            OutlinedTextField(
+                                searchText,
+                                { searchText = it.take(200) },
+                                Modifier.fillMaxWidth().testTag("protocol-search"),
+                                singleLine = true,
+                                label = { Text("Protokoll durchsuchen") }
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                ProtocolFilter.entries.forEach { option ->
+                                    FilterChip(filter == option, { filter = option }, { Text(option.label) })
+                                }
+                            }
+                        } else if (filter != ProtocolFilter.ALL || searchText.isNotBlank()) {
+                            TextButton({ filter = ProtocolFilter.ALL; searchText = "" }) {
+                                Text("Filter zurücksetzen")
                             }
                         }
                         copyResult?.let { Hint(it) }
