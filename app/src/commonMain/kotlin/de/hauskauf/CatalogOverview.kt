@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -88,25 +89,55 @@ internal fun CatalogOverview(
         })
     }
 
+    var controlsOpen by remember { mutableStateOf(false) }
+    val filtered = search.isNotEmpty() || selection != CatalogFilter.All
+    val answered = results.values.count { entries -> entries.any { it.answered } }
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Heading("Gesamter Prüfkatalog")
-            Hint("${catalog.count { prompt -> results[prompt.id].orEmpty().any { it.answered } }} von ${catalog.size} Fragen beantwortet")
-            OutlinedTextField(
-                query, {
-                    query = it
-                    expandedGroups = if (it.isBlank()) emptySet() else catalog.map { prompt -> prompt.group }.toSet()
-                }, Modifier.fillMaxWidth().testTag("catalog-search"),
-                label = { Text("Frage, Ort oder Antwort suchen") }, singleLine = true
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CatalogFilter.entries.forEach { filter ->
-                    FilterChip(selection == filter, {
-                        selection = filter
-                        expandedGroups = if (filter == CatalogFilter.All) emptySet()
-                            else catalog.map { prompt -> prompt.group }.toSet()
-                    }, { Text(filter.label) })
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Prüfkatalog", style = MaterialTheme.typography.titleMedium)
+                Hint(if (filtered) "${prompts.size} Treffer" else "$answered/${catalog.size} beantwortet")
+            }
+            TextButton(
+                onClick = { controlsOpen = !controlsOpen },
+                modifier = Modifier.testTag("catalog-controls"),
+                contentPadding = PaddingValues(horizontal = 4.dp)
+            ) {
+                Text(if (controlsOpen) "Fertig" else if (filtered) "Filter aktiv" else "Suche & Filter")
+                ExpandIndicator(controlsOpen, compact = true)
+            }
+        }
+        if (controlsOpen) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                OutlinedTextField(
+                    query, {
+                        query = it
+                        expandedGroups = if (it.isBlank() && selection == CatalogFilter.All) emptySet() else catalog.map { prompt -> prompt.group }.toSet()
+                    }, Modifier.fillMaxWidth().testTag("catalog-search"),
+                    label = { Text("Frage, Ort oder Antwort suchen") }, singleLine = true
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CatalogFilter.entries.forEach { filter ->
+                        FilterChip(selection == filter, {
+                            selection = filter
+                            expandedGroups = if (filter == CatalogFilter.All && search.isEmpty()) emptySet()
+                                else catalog.map { prompt -> prompt.group }.toSet()
+                        }, { Text(filter.label) })
+                    }
                 }
+            }
+        } else if (filtered) {
+            TextButton({
+                query = ""
+                selection = CatalogFilter.All
+                expandedGroups = emptySet()
+            }, Modifier.padding(horizontal = 12.dp)) {
+                Text(listOf(selection.label, search).filter { it.isNotEmpty() }.joinToString(" · "),
+                    Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("Zurücksetzen")
             }
         }
 
@@ -139,39 +170,42 @@ internal fun CatalogOverview(
                     }
                     if (expanded) items(groupedPrompts, key = { it.id }) { prompt ->
                         val entries = results[prompt.id].orEmpty()
-                        Sheet {
-                            Hint(prompt.id, Pine)
-                            Heading(prompt.question)
-                            if (activePlaces.isNotEmpty()) {
-                                TextButton(
-                                    { assignment = prompt },
-                                    Modifier.testTag("catalog-assign-${prompt.id}")
-                                ) { Text("Orten zuordnen") }
-                            }
-                            if (entries.isEmpty()) Hint("Noch keine Einträge")
-                            entries.groupBy { it.placeId }.forEach { (id, entriesAtPlace) ->
-                                HorizontalDivider()
-                                when {
-                                    id == null -> Text("Gesamtes Objekt")
-                                    id in visible -> TextButton(
-                                        onClick = { openPlace(id) },
-                                        modifier = Modifier.fillMaxWidth().testTag("catalog-place-${prompt.id}-$id"),
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                                    ) { Text("Zum Ort › ${paths.getValue(id)}") }
-                                    else -> Hint("Aus der Struktur entfernt · ${paths.getValue(id)}")
+                        Surface(shape = edge) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Hint(prompt.id, Pine, Modifier.weight(1f))
+                                    if (activePlaces.isNotEmpty()) TextButton(
+                                        { assignment = prompt },
+                                        Modifier.testTag("catalog-assign-${prompt.id}")
+                                    ) { Text("Orten zuordnen") }
                                 }
-                                entriesAtPlace.forEach { entry ->
-                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        entry.visitNumber?.let {
-                                            Hint("Besichtigung $it · ${entry.date.orEmpty()}")
-                                            entry.previousPath?.takeIf { oldPath -> oldPath != paths[id] }?.let {
-                                                Hint("Damals: $it")
+                                Text(prompt.question, style = MaterialTheme.typography.titleMedium)
+                                if (entries.isEmpty()) Hint("Noch keine Einträge")
+                                entries.groupBy { it.placeId }.forEach { (id, entriesAtPlace) ->
+                                    HorizontalDivider()
+                                    when {
+                                        id == null -> Text("Gesamtes Objekt")
+                                        id in visible -> TextButton(
+                                            onClick = { openPlace(id) },
+                                            modifier = Modifier.fillMaxWidth().testTag("catalog-place-${prompt.id}-$id"),
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                                        ) { Text("Zum Ort › ${paths.getValue(id)}") }
+                                        else -> Hint("Aus der Struktur entfernt · ${paths.getValue(id)}")
+                                    }
+                                    entriesAtPlace.forEach { entry ->
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            entry.visitNumber?.let {
+                                                Hint("Besichtigung $it · ${entry.date.orEmpty()}")
+                                                entry.previousPath?.takeIf { oldPath -> oldPath != paths[id] }?.let {
+                                                    Hint("Damals: $it")
+                                                }
                                             }
-                                        }
-                                        Hint(if (entry.checked) "Frage bearbeitet" else "Noch nicht abgehakt")
-                                        entry.text?.let {
-                                            PointSummary(it)
-                                            PhotoThumbnails(it.photos, photoAccess, "Fotos zu ${prompt.id}")
+                                            Hint(if (entry.checked) "Frage bearbeitet" else "Noch nicht abgehakt")
+                                            entry.text?.let {
+                                                PointSummary(it)
+                                                PhotoThumbnails(it.photos, photoAccess, "Fotos zu ${prompt.id}")
+                                            }
                                         }
                                     }
                                 }

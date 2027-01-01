@@ -24,6 +24,8 @@ Deutschsprachiger Offline-Prototyp für private Hauskäufer in Deutschland. Andr
 
 ## Typische Änderungen
 
+Der Katalog öffnet Suche und Filter über `catalog-controls`. **Fertig** erhält die Filterung.
+
 Aufklapppfeile über `ExpandIndicator` in Design.kt zeichnen, damit sie unabhängig von der Schrift funktionieren.
 
 - Die Plattform lädt die **Hausakte** mit `Session(store)`. Eine Änderung am Haus erzeugt eine `House`-Kopie. `Journal.replace` übernimmt sie, `Session.save` schreibt das gesamte Journal und aktualisiert erst bei Erfolg den sichtbaren Stand. Regeln in `Journal.kt` ändern und mit [JournalTest](app/src/desktopTest/kotlin/de/hauskauf/JournalTest.kt) absichern. `House.observe` bündelt Rückfragen je Haus, Ort und Anlass.

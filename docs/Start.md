@@ -86,6 +86,8 @@ Fragen zum Alter wichtiger Bauteile findest du im **Inserat** zu Dach, Fenstern,
 
 ## Gesamter Prüfkatalog
 
+**Suche & Filter** öffnet die Auswahl. **Fertig** blendet sie aus und behält die Auswahl. **Zurücksetzen** zeigt wieder alle Fragen.
+
 Über **Katalog** im Hauptmenü öffnest du den gesamten Prüfkatalog. Jede der 216 Fragen erscheint einmal. Wurde sie an mehreren Orten beantwortet, stehen darunter die gespeicherten Einträge getrennt nach Bereich oder Raum mit vollständigem Ortspfad. **Zum Ort** öffnet die entsprechende Stelle in der Hierarchie. Einträge zu entfernten Orten behalten ihren Pfad und sind als entfernt markiert.
 
 **Mit Einträgen** zeigt Fragen mit Haken, Text, Prüfergebnis oder Quellenhinweis. **Beantwortet** zeigt Fragen mit einer Antwort oder einem festgehaltenen Prüfergebnis. **Ohne Antwort** hilft dir, noch offene Fragen zu finden. Das Suchfeld durchsucht Kennungen, Fragen, Ortspfade und gespeicherte Angaben. Hausweite Einträge und frühere Besichtigungsergebnisse sind entsprechend gekennzeichnet.
