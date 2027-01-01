@@ -87,6 +87,18 @@ internal val desktopDocuments = DocumentAccess(
     }
 )
 
+private fun writeExport(file: File, write: (java.nio.file.Path) -> Unit) {
+    val target = file.toPath()
+    val temporary = Files.createTempFile(target.parent, ".hauskauf-", ".tmp")
+    try {
+        write(temporary)
+        Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    } finally {
+        Files.deleteIfExists(temporary)
+    }
+}
+
 internal val desktopBackups = BackupAccess(
     save = { fileName, content, failure ->
         EventQueue.invokeLater {
@@ -103,7 +115,7 @@ internal val desktopBackups = BackupAccess(
             val file = chosen.getOrNull()?.let { localDocumentTarget(it.path) }
             if (chosen.isFailure || (chosen.getOrNull() != null && file == null)) failure()
             else if (file != null && runCatching {
-                    Files.writeString(file.toPath(), content, Charsets.UTF_8)
+                    writeExport(file) { Files.writeString(it, content, Charsets.UTF_8) }
                 }.isFailure) failure()
         }
     },
@@ -139,11 +151,13 @@ internal val desktopBackups = BackupAccess(
             val file = chosen.getOrNull()?.let { localDocumentTarget(it.path) }
             if (chosen.isFailure || (chosen.getOrNull() != null && file == null)) failure()
             else if (file != null && runCatching {
-                    ZipOutputStream(file.outputStream().buffered()).use { zip ->
-                        entries.forEach { (name, bytes) ->
-                            zip.putNextEntry(ZipEntry(name))
-                            zip.write(bytes)
-                            zip.closeEntry()
+                    writeExport(file) { target ->
+                        ZipOutputStream(Files.newOutputStream(target).buffered()).use { zip ->
+                            entries.forEach { (name, bytes) ->
+                                zip.putNextEntry(ZipEntry(name))
+                                zip.write(bytes)
+                                zip.closeEntry()
+                            }
                         }
                     }
                 }.isFailure) failure()

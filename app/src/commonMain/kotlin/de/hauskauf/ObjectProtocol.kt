@@ -19,14 +19,14 @@ private val backupJson = Json { prettyPrint = true; encodeDefaults = true }
 @kotlinx.serialization.Serializable
 private data class BundleManifest(val formatVersion: Int, val house: House)
 
-private fun House.bundleCopy(photoPaths: Map<String, String>): House {
+internal fun House.bundleCopy(photoPaths: Map<String, String>): House {
     fun List<PhotoLink>.mapped() = mapNotNull { photo ->
         photoPaths[photo.reference]?.let { path -> photo.copy(reference = path) }
     }
     fun Map<String, PointText>.mapped() = mapValues { (_, text) -> text.copy(photos = text.photos.mapped()) }
     return copy(
         objectPhotos = objectPhotos.mapped(),
-        documents = documents.map { it.copy(reference = "") },
+        documents = documents.map { it.copy(reference = "", locationHint = "") },
         texts = texts.mapped(),
         placeNotes = placeNotes.mapValues { (_, notes) ->
             notes.copy(photos = notes.photos.mapped(), texts = notes.texts.mapped())
@@ -45,7 +45,10 @@ internal data class ProtocolItem(
     val lines: List<String> = emptyList(),
     val metadata: String? = null,
     val subsection: String? = null,
-    val photos: List<PhotoLink> = emptyList()
+    val photos: List<PhotoLink> = emptyList(),
+    val finding: Boolean = false,
+    val pending: Boolean = false,
+    val cost: Boolean = false
 )
 internal data class ProtocolSection(
     val title: String,
@@ -148,11 +151,11 @@ internal data class ObjectProtocol(val objectName: String, val sections: List<Pr
 
 internal data class ProtocolJumpTarget(val title: String, val itemIndex: Int)
 
-private enum class ProtocolFilter(val label: String) {
-    ALL("Alles"), FINDINGS("Auffälligkeiten"), OPEN("Offene Punkte")
+internal enum class ProtocolFilter(val label: String) {
+    ALL("Alles"), FINDINGS("Auffälligkeiten"), OPEN("Offene Punkte"), COSTS("Kosten")
 }
 
-private fun ObjectProtocol.filtered(filter: ProtocolFilter, query: String): ObjectProtocol {
+internal fun ObjectProtocol.filtered(filter: ProtocolFilter, query: String): ObjectProtocol {
     val needle = query.trim()
     val filtered = sections.mapNotNull { section ->
         val sectionMatches = needle.isNotEmpty() && (section.title.contains(needle, ignoreCase = true) ||
@@ -160,24 +163,35 @@ private fun ObjectProtocol.filtered(filter: ProtocolFilter, query: String): Obje
         val entries = section.items.filter { item ->
             val matchesFilter = when (filter) {
                 ProtocolFilter.ALL -> true
-                ProtocolFilter.FINDINGS -> item.subsection == "Befunde" || item.title.startsWith("Befund") ||
-                    item.metadata?.contains("Auffällig", ignoreCase = true) == true
-                ProtocolFilter.OPEN -> item.subsection == "Offene Klärungen" || item.title.startsWith("Offen") ||
-                    item.title.startsWith("Rückfrage") || item.lines.any { it.contains("offen", ignoreCase = true) }
+                ProtocolFilter.FINDINGS -> item.finding
+                ProtocolFilter.OPEN -> item.pending
+                ProtocolFilter.COSTS -> item.cost
             }
             matchesFilter && (needle.isEmpty() || sectionMatches || listOfNotNull(
                 item.title, item.metadata, item.subsection
             ).plus(item.lines).any { it.contains(needle, ignoreCase = true) } ||
                 item.photos.any { it.caption.contains(needle, ignoreCase = true) })
         }
-        if (entries.isNotEmpty() || sectionMatches ||
+        if (entries.isNotEmpty() || (sectionMatches && filter == ProtocolFilter.ALL) ||
             (filter == ProtocolFilter.ALL && needle.isEmpty() && section.photoLinks.isNotEmpty())) {
-            section.copy(items = if (sectionMatches) section.items else entries)
+            section.copy(items = entries, photoLinks = if (filter == ProtocolFilter.ALL) section.photoLinks else emptyList())
         }
         else null
     }
     return copy(sections = filtered)
 }
+
+internal val PointText.isFinding get() = outcome in setOf(
+    ReviewOutcome.CONCERN, ReviewOutcome.UNCLEAR, ReviewOutcome.INACCESSIBLE
+)
+
+internal val PointText.needsClarification get() = !followUpDone && (
+    nextStep.isNotBlank() || responsible.isNotBlank() || dueDate.isNotBlank() ||
+    outcome == ReviewOutcome.UNCLEAR || outcome == ReviewOutcome.INACCESSIBLE ||
+    estimatedCost.isNotBlank() || specialistReview ||
+    (outcome == ReviewOutcome.NOT_REVIEWED && (answer.isNotBlank() || comment.isNotBlank() ||
+        source != InformationSource.UNSPECIFIED || sourceDetail.isNotBlank()))
+)
 
 private fun House.buyerOverview(): ProtocolSection {
     val items = buildList {
@@ -198,6 +212,7 @@ private fun House.buyerOverview(): ProtocolSection {
         )
         add(ProtocolItem("Objektsteckbrief", profileDetails.ifEmpty { listOf("Noch keine Objektdaten eingetragen.") }))
         add(ProtocolItem("Unterlagen", documents.map { "${it.status.label} · ${it.title}" +
+            it.locationHint.takeIf(String::isNotBlank)?.let { hint -> " · $hint" }.orEmpty() +
             it.note.takeIf { note -> note.isNotBlank() }?.let { note -> " · $note" }.orEmpty() }))
         add(ProtocolItem(
             "Persönliche Muss-Kriterien",
@@ -210,17 +225,8 @@ private fun House.buyerOverview(): ProtocolSection {
             entries.flatMap entryLoop@{ entry ->
                 val text = entry.text ?: return@entryLoop emptyList()
                 val outcome = text.outcome
-                val hasNextStep = !text.followUpDone &&
-                    (text.nextStep.isNotBlank() || text.responsible.isNotBlank() || text.dueDate.isNotBlank())
-                val hasEntry = text.answer.isNotBlank() || text.comment.isNotBlank() ||
-                    text.source != InformationSource.UNSPECIFIED || text.sourceDetail.isNotBlank() ||
-                    text.estimatedCost.isNotBlank() || text.specialistReview
-                val isFlagged = outcome in setOf(ReviewOutcome.CONCERN, ReviewOutcome.UNCLEAR, ReviewOutcome.INACCESSIBLE)
-                val isUnresolved = !text.followUpDone && (
-                    hasNextStep || outcome in setOf(ReviewOutcome.UNCLEAR, ReviewOutcome.INACCESSIBLE) ||
-                        (outcome == ReviewOutcome.NOT_REVIEWED && hasEntry) ||
-                        text.estimatedCost.isNotBlank() || text.specialistReview
-                    )
+                val isFlagged = text.isFinding
+                val isUnresolved = text.needsClarification
                 if (!isFlagged && !isUnresolved) return@entryLoop emptyList()
                 val location = entry.previousPath?.takeIf { entry.visitNumber != null }
                     ?: entry.placeId?.let { path(it) }
@@ -296,12 +302,12 @@ private fun House.buyerOverview(): ProtocolSection {
                 subsection = "Befunde"
             ))
         } else {
-            addAll(findings)
+            addAll(findings.map { it.copy(finding = true) })
         }
         if (openClarifications.isEmpty()) {
             add(ProtocolItem("", listOf("Keine offenen Klärungen erfasst."), subsection = "Offene Klärungen"))
         } else {
-            addAll(openClarifications)
+            addAll(openClarifications.map { it.copy(pending = true) })
         }
 
         add(ProtocolItem(
@@ -314,7 +320,8 @@ private fun House.buyerOverview(): ProtocolSection {
                     " · $id ${promptById.getValue(id).question}"
                 }.orEmpty()
                 "${item.work.ifBlank { "Arbeit noch zu benennen" }} · $estimate$basis$location$criterion"
-            }.ifEmpty { listOf("Noch keine Arbeiten oder Kostenschätzungen eingetragen.") }
+            }.ifEmpty { listOf("Noch keine Arbeiten oder Kostenschätzungen eingetragen.") },
+            cost = costEstimates.any { it.hasContent() }
         ))
     }
     return ProtocolSection("Kaufüberblick", items)
@@ -330,7 +337,7 @@ internal fun House.protocol(): ObjectProtocol {
             findings: Collection<String> = emptyList(), note: String = "", photos: List<PhotoLink> = emptyList()
         ) {
             val items = buildList {
-                if (findings.isNotEmpty()) add(ProtocolItem("Befund", findings.toList(), subsection = "Befunde"))
+                if (findings.isNotEmpty()) add(ProtocolItem("Befund", findings.toList(), subsection = "Befunde", finding = findings.any { it != "Unauffällig" && it != Finding.NORMAL.label }))
                 if (note.isNotBlank()) add(ProtocolItem("Notiz", listOf(note), subsection = "Befunde"))
                 criteria[placeId to visitNumber].orEmpty().sortedBy { it.first }.forEach { (id, entry) ->
                 val lines = buildList {
@@ -343,13 +350,8 @@ internal fun House.protocol(): ObjectProtocol {
                         entry.text?.dueDate?.takeIf { it.isNotBlank() }?.let { add("Gewünscht bis: $it") }
                         if (entry.text?.followUpDone == true) add("Nachverfolgung abgeschlossen")
                     }
-                    val issue = entry.text?.outcome in setOf(
-                        ReviewOutcome.CONCERN, ReviewOutcome.UNCLEAR, ReviewOutcome.INACCESSIBLE
-                    )
-                    val unresolved = entry.text?.let {
-                        !it.followUpDone && (it.nextStep.isNotBlank() || it.outcome in
-                            setOf(ReviewOutcome.UNCLEAR, ReviewOutcome.INACCESSIBLE))
-                    } == true
+                    val issue = entry.text?.isFinding == true
+                    val unresolved = entry.text?.needsClarification == true
                     add(ProtocolItem(
                         "$id · ${promptById[id]?.question.orEmpty()}", lines,
                         subsection = when {
@@ -357,7 +359,8 @@ internal fun House.protocol(): ObjectProtocol {
                             unresolved -> "Offene Klärungen"
                             else -> null
                         },
-                        photos = entry.text?.photos.orEmpty()
+                        photos = entry.text?.photos.orEmpty(), finding = issue, pending = unresolved,
+                        cost = !entry.text?.estimatedCost.isNullOrBlank()
                     ))
                 }
                 if (photos.isNotEmpty()) add(ProtocolItem("Fotoquellen", photos.mapIndexed { index, photo ->
@@ -399,7 +402,7 @@ internal fun House.protocol(): ObjectProtocol {
                             question.requestDetail.takeIf { it.isNotBlank() }?.let { "Noch benötigt: $it" },
                             "Ansprechperson: ${question.responsible.ifBlank { "noch offen" }}",
                             question.dueDate.takeIf { it.isNotBlank() }?.let { "Gewünscht bis: $it" }
-                        ) + question.replies.map { "${it.date} · ${it.text}" })
+                        ) + question.replies.map { "${it.date} · ${it.text}" }, pending = !question.done)
                 }))
             }
         }
@@ -417,6 +420,7 @@ internal fun ProtocolPage(
     documentAccess: DocumentAccess? = null,
     backupAccess: BackupAccess? = null,
     printReport: ((String) -> Boolean)? = null,
+    storageStatus: String? = null,
     restoreJournal: (Journal) -> Boolean
 ) {
     val report = remember(house) { house.protocol() }
@@ -426,7 +430,7 @@ internal fun ProtocolPage(
     var editingOverview by remember { mutableStateOf(false) }
     var showSectionPicker by remember { mutableStateOf(false) }
     var showComparison by remember { mutableStateOf(false) }
-    var pendingRestore by remember { mutableStateOf<Journal?>(null) }
+
     var showBundleExport by remember { mutableStateOf(false) }
     var backupFailure by remember { mutableStateOf(false) }
     var controlsOpen by remember { mutableStateOf(false) }
@@ -459,6 +463,18 @@ internal fun ProtocolPage(
                 item {
                     Sheet(Sage) {
                         Heading("Objektprotokoll")
+                        storageStatus?.let { Hint(it) }
+                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            listOf(ProtocolFilter.FINDINGS, ProtocolFilter.OPEN, ProtocolFilter.COSTS).forEach { option ->
+                                FilterChip(filter == option, {
+                                    filter = if (filter == option) ProtocolFilter.ALL else option
+                                }, { Text(when (option) {
+                                    ProtocolFilter.FINDINGS -> "Befunde"
+                                    ProtocolFilter.OPEN -> "Offen"
+                                    else -> "Kosten"
+                                }) })
+                            }
+                        }
                         TextButton({ editingOverview = true }, Modifier.testTag("edit-buyer-overview")) {
                             Text("Kaufüberblick bearbeiten")
                         }
@@ -484,23 +500,7 @@ internal fun ProtocolPage(
                                     val content = backupJson.encodeToString(Journal.serializer(), journal)
                                     access.save("hauskauf-sicherung.json", content) { backupFailure = true }
                                 }) { Text("Hausakte sichern") }
-                                TextButton({
-                                    backupFailure = false
-                                    access.open({ content ->
-                                        try {
-                                            val restored = Json.decodeFromString(Journal.serializer(), content)
-                                            require(restored.houses.map { it.id }.distinct().size == restored.houses.size)
-                                            require(restored.nextId > (restored.houses.maxOfOrNull { it.id } ?: 0))
-                                            restored.houses.forEach { backup ->
-                                                require(backup.places.map { it.id }.distinct().size == backup.places.size)
-                                                require(backup.places.all { it.parentId == null || backup.places.any { parent -> parent.id == it.parentId } })
-                                            }
-                                            pendingRestore = restored
-                                        } catch (_: Exception) {
-                                            backupFailure = true
-                                        }
-                                    }, { backupFailure = true })
-                                }) { Text("Sicherung einspielen") }
+                                RestoreAction(access, restoreJournal)
                             }
                             if (access.saveArchive != null && photoAccess != null) {
                                 TextButton({ backupFailure = false; showBundleExport = true }) {
@@ -526,11 +526,7 @@ internal fun ProtocolPage(
                                 singleLine = true,
                                 label = { Text("Protokoll durchsuchen") }
                             )
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                ProtocolFilter.entries.forEach { option ->
-                                    FilterChip(filter == option, { filter = option }, { Text(option.label) })
-                                }
-                            }
+                            TextButton({ filter = ProtocolFilter.ALL; searchText = "" }) { Text("Alles anzeigen") }
                         } else if (filter != ProtocolFilter.ALL || searchText.isNotBlank()) {
                             TextButton({ filter = ProtocolFilter.ALL; searchText = "" }) {
                                 Text("Filter zurücksetzen")
@@ -608,21 +604,9 @@ internal fun ProtocolPage(
 
     if (showBundleExport && backupAccess?.saveArchive != null && photoAccess != null) {
         BundleExportDialog(
-            house, report, photoAccess, backupAccess.saveArchive,
+            house, photoAccess, backupAccess.saveArchive,
             dismiss = { showBundleExport = false },
             failure = { backupFailure = true }
-        )
-    }
-
-    pendingRestore?.let { restored ->
-        AlertDialog(
-            onDismissRequest = { pendingRestore = null },
-            title = { Heading("Hausakte wiederherstellen?") },
-            text = { Text("Die Sicherung enthält ${restored.houses.size} Objekte. Beim Wiederherstellen ersetzt sie die aktuell gespeicherte Hausakte. Foto- und Dokumentdateien bleiben in ihren bisherigen lokalen Speicherorten.") },
-            confirmButton = {
-                Button({ if (restoreJournal(restored)) pendingRestore = null }) { Text("Wiederherstellen") }
-            },
-            dismissButton = { TextButton({ pendingRestore = null }) { Text("Abbrechen") } }
         )
     }
 
@@ -651,7 +635,6 @@ internal fun ProtocolPage(
 @Composable
 private fun BundleExportDialog(
     house: House,
-    report: ObjectProtocol,
     photoAccess: PhotoAccess,
     saveArchive: (String, Map<String, ByteArray>, () -> Unit) -> Unit,
     dismiss: () -> Unit,
@@ -676,7 +659,7 @@ private fun BundleExportDialog(
                 if (showPreview) {
                     Surface(color = Fog, shape = edge) {
                         Column(Modifier.fillMaxWidth().heightIn(max = 200.dp).verticalScroll(rememberScrollState()).padding(10.dp)) {
-                            Text(report.asText(), color = Ink)
+                            Text(house.bundleCopy(selected.associateWith { it }).protocol().asText(), color = Ink)
                         }
                     }
                 }
@@ -686,10 +669,10 @@ private fun BundleExportDialog(
                     entries.forEach { (reference, contexts) ->
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                .clickable { selected = if (reference in selected) selected - reference else selected + reference },
+                                .clickable(enabled = !exporting) { selected = if (reference in selected) selected - reference else selected + reference },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Checkbox(reference in selected, onCheckedChange = {
+                            Checkbox(reference in selected, enabled = !exporting, onCheckedChange = {
                                 selected = if (it) selected + reference else selected - reference
                             })
                             Column(Modifier.weight(1f)) {
@@ -730,7 +713,7 @@ private fun BundleExportDialog(
                             }
                         }
                         val readme = buildString {
-                            appendLine(report.asMarkdown(photoPaths))
+                            appendLine(exportedHouse.protocol().asMarkdown(photoPaths.values.associateWith { it }))
                             appendLine()
                             appendLine("## Fotoanhang")
                             if (photoIndex.isEmpty()) appendLine("Keine Fotos ausgewählt.")
@@ -807,15 +790,19 @@ private fun BuyerOverviewEditor(
                             }
                         }
                         OutlinedTextField(
-                            value = document.reference.takeIf { it.isBlank() }.orEmpty(),
+                            value = document.locationHint,
                             onValueChange = { value -> documents = documents.map {
-                                if (it.id == document.id) it.copy(reference = value.take(300)) else it
+                                if (it.id == document.id) it.copy(locationHint = value.take(300)) else it
                             } },
                             modifier = Modifier.fillMaxWidth(),
                             label = { Text("Fundstelle oder Dateiname") },
                             singleLine = true
                         )
-                        if (document.reference.isNotBlank()) Hint("Lokale Datei verknüpft")
+                        if (document.reference.isNotBlank()) TextButton({
+                            documents = documents.map {
+                                if (it.id == document.id) it.copy(reference = "") else it
+                            }
+                        }) { Text("Verknüpfung entfernen") }
                         documentAccess?.let { access ->
                             var failure by remember(document.id) { mutableStateOf(false) }
                             TextButton({
@@ -992,4 +979,36 @@ private fun CompareValue(label: String, value: String) {
         Hint(label)
         Text(value.ifBlank { "Noch offen" }, color = Ink)
     }
+}
+
+@Composable
+internal fun RestoreAction(access: BackupAccess, restoreJournal: (Journal) -> Boolean) {
+    var pendingRestore by remember { mutableStateOf<Journal?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    TextButton({
+        failed = false
+        access.open({ content ->
+            pendingRestore = runCatching {
+                Json.decodeFromString(Journal.serializer(), content).validatedBackup()
+            }.getOrNull()
+            failed = pendingRestore == null
+        }, { failed = true })
+    }) { Text("Sicherung einspielen") }
+    if (failed) AlertDialog(
+        onDismissRequest = { failed = false },
+        text = { Text("Sicherung unlesbar oder ungültig. Die aktuelle Akte bleibt erhalten.") },
+        confirmButton = { TextButton({ failed = false }) { Text("OK") } }
+    )
+    pendingRestore?.let { restored ->
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Heading("Hausakte wiederherstellen?") },
+            text = { Text("Die Sicherung enthält ${restored.houses.size} Objekte. Beim Wiederherstellen ersetzt sie die aktuell gespeicherte Hausakte. Foto- und Dokumentdateien bleiben in ihren bisherigen lokalen Speicherorten.") },
+            confirmButton = {
+                Button({ if (restoreJournal(restored)) pendingRestore = null }) { Text("Wiederherstellen") }
+            },
+            dismissButton = { TextButton({ pendingRestore = null }) { Text("Abbrechen") } }
+        )
+    }
+
 }

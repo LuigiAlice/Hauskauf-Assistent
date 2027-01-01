@@ -35,6 +35,11 @@ private val imageTypes = arrayOf("image/jpeg", "image/png")
 
 private fun Uri.isLocalDocument() = scheme == ContentResolver.SCHEME_CONTENT && authority in localProviders
 
+private fun Uri.isLocalPhoto(): Boolean = isLocalDocument() ||
+    (scheme == ContentResolver.SCHEME_CONTENT && authority == MediaStore.AUTHORITY &&
+        pathSegments.size == 4 && pathSegments.take(3) == listOf("external", "images", "media") &&
+        pathSegments.last().toLongOrNull() != null)
+
 @Composable
 internal fun rememberAndroidPhotos(): PhotoAccess {
     val resolver = LocalContext.current.contentResolver
@@ -62,7 +67,7 @@ internal fun rememberAndroidPhotos(): PhotoAccess {
             runCatching { resolver.update(uri, ContentValues().apply {
                 put(MediaStore.Images.Media.IS_PENDING, 0)
             }, null, null) }
-            if (!selected(uri.toString())) resolver.delete(uri, null, null)
+            selected(uri.toString())
         } else {
             resolver.delete(uri, null, null)
         }
@@ -85,7 +90,7 @@ internal fun rememberAndroidPhotos(): PhotoAccess {
         preview = { reference, targetEdge ->
             withContext(Dispatchers.IO) {
                 val uri = Uri.parse(reference)
-                if (uri.isLocalDocument()) {
+                if (uri.isLocalPhoto()) {
                     runCatching { preview(resolver, uri, targetEdge)?.asImageBitmap() }.getOrNull()
                 } else null
             }
@@ -117,7 +122,7 @@ internal fun rememberAndroidPhotos(): PhotoAccess {
         exportJpeg = { reference, maxEdge ->
             withContext(Dispatchers.IO) {
                 val uri = Uri.parse(reference)
-                if (!uri.isLocalDocument()) null
+                if (!uri.isLocalPhoto()) null
                 else runCatching {
                     val decoded = decodeForExport(resolver, uri, maxEdge)
                     val rgb = Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888)
@@ -191,7 +196,12 @@ internal fun rememberAndroidBackups(): BackupAccess {
             resolver.openOutputStream(uri, "wt")?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
                 ?: error("Backup destination is unavailable")
         }.isSuccess
-        if (!success) failure()
+        if (!success) {
+            if (uri != null && uri.isLocalDocument()) runCatching {
+                android.provider.DocumentsContract.deleteDocument(resolver, uri)
+            }
+            failure()
+        }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val (selected, failure) = pendingOpen ?: return@rememberLauncherForActivityResult
@@ -199,7 +209,7 @@ internal fun rememberAndroidBackups(): BackupAccess {
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
         val uri = result.data?.data
         val content = if (uri != null && uri.isLocalDocument()) runCatching {
-            resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            resolver.openInputStream(uri)?.use { it.readBytes().decodeToString(throwOnInvalidSequence = true) }
                 ?: error("Backup file is unavailable")
         }.getOrNull() else null
         if (content == null) failure() else selected(content)
@@ -220,7 +230,12 @@ internal fun rememberAndroidBackups(): BackupAccess {
                 }
             } ?: error("ZIP destination unavailable")
         }.isSuccess
-        if (!success) failure()
+        if (!success) {
+            if (uri != null && uri.isLocalDocument()) runCatching {
+                android.provider.DocumentsContract.deleteDocument(resolver, uri)
+            }
+            failure()
+        }
     }
     return BackupAccess(
         save = { fileName, content, failure ->

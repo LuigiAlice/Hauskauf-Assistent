@@ -168,6 +168,10 @@ Bei älteren JSON-Strukturen gelten fehlende Typen als `null` und fehlende Text-
 
 **31.12.2026.** Beide Android-Durchläufe auf einem schmalen Emulator mit rund 343 dp Bildschirmbreite bestanden. Der Test bestätigt eine vollständige Zeile für alle fünf Menütitel. 24 JVM-Tests bestanden und die Android- und Mac-Pakete wurden gebaut. Die grafische Mac-Prüfung steht offen.
 
+### Abnahme des App-Reviews
+
+**01.01.2027.** Erfolgreich mit `./gradlew --console=plain :app:desktopTest :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest :app:createDistributable :app:wasmJsBrowserDistribution --continue`. 27 Desktoptests erfolgreich. Auf dem isolierten Android-34-Emulator bestanden beide in Start.md beschriebenen Instrumentierungsläufe mit Prozessneustart. Danach wurde die Meldung bei konkurrierenden Browseränderungen präzisiert und der gemeinsame Build erneut geprüft. Im isolierten Chrome-Profil bei 375 × 720 waren die Wiederherstellung beim Erststart und der Tab-Hinweis sichtbar. Beim Öffnen des Testorts wurde nur der Tab-Stand komprimiert, der zweite dauerhafte Stand blieb erhalten. Offen bleiben der manuelle Mac-Neustart, echte Kamera- und Dateidialoge sowie der Test auf einem physischen Handy.
+
 ### Abnahme der kompakten Hauptbereiche
 
 01.01.2027 · Sichtprüfung auf dem Handy und Android-Bedienlauf offen.
@@ -664,3 +668,7 @@ Bei jeder weiteren Entscheidung unten eine neue Zeile mit fortlaufender Nummer, 
 | E-115 | 01.01.2027 | Katalogkopf verkürzen | Suche und Filter verdrängten Fragen auf kleinen Displays | Bedienelemente bei Bedarf öffnen, Auswahl erhalten und Zuordnung neben der Kennung zeigen | Umgesetzt |
 | E-116 | 01.01.2027 | Vollbild in der Web-App anbieten | Mehr Platz für Fragen auf dem Handy | Schalter im Kopf bei verfügbarer Fullscreen API, in der Ortsprüfung anstelle von + Objekt. Der Zustand folgt dem Browser | Umgesetzt |
 | E-117 | 01.01.2027 | Kompakte Bedienung aus E-115 auf weitere Hauptbereiche übertragen | Feste Leisten und Aktionen verdrängen Fragen | Inserat und Makler bündeln Suche und Fortschritt, Phasen sind auswählbar. Stift auf Fragenkarten, schmale Fortschrittsanzeige in der Struktur und kompakte Protokollnavigation | Umgesetzt |
+| E-118 | 01.01.2027 | E-112 ergänzen und Tab-Stand isolieren | Dauerhafte Akten vor Überschreiben schützen | Speicherstatus, Vergleich vor dem Schreiben, JSON-Sicherung und bestätigter Import mit Strukturprüfung | umgesetzt |
+| E-119 | 01.01.2027 | Bildzugriff und Export absichern | Kamerabilder müssen erhalten und abgewählte Bilder privat bleiben | MediaStore lesen, letzte Freigaben nach dem Speichern lösen, ZIP aus gefilterter Kopie erstellen, fehlgeschlagene Ausgaben bereinigen | umgesetzt |
+| E-120 | 01.01.2027 | E-117 ergänzen und Navigation, Protokoll und Editor vereinheitlichen | Falsche Zielzeilen und Suchtreffer erschwerten die Prüfung | Gemeinsamer Kopfzeilenversatz, strukturierte Filter mit Suche, Details aufklappen, Ablagehinweis getrennt vom Dateiverweis | umgesetzt |
+| E-121 | 01.01.2027 | Regressionstests aktualisieren | Beschriftungen und Abläufe haben sich geändert | Android-Neustart und Desktopprüfungen für Filter, ZIP und Sicherung | geprüft |

@@ -46,7 +46,9 @@ internal fun Lists(
         catalog.filter { it.id.startsWith(section.prefix) }.sortedBy { it.group != group }
     }
     val extra = if (tour && scoped) house.extraTourEntries(place, prompts.map { it.id }.toSet()) else emptyList()
-    val count = (prompts + extra).count { it.id in checked }
+    val count = (prompts + extra).distinctBy { it.id }.count {
+        it.id in checked || (section.ordinal < Section.Before.ordinal && it.id in texts)
+    }
     fun matches(p: Prompt): Boolean {
         val text = texts[p.id]
         val pastText = if (scoped) house.pointHistory(place, p.id).flatMap {
@@ -338,6 +340,7 @@ internal fun PointEditor(
     var specialistReview by remember(entry) { mutableStateOf(entry.specialistReview) }
     var photoPermission by remember { mutableStateOf(false) }
     var photoFailure by remember { mutableStateOf(false) }
+    var detailsOpen by remember { mutableStateOf(false) }
     var followUpOpen by remember { mutableStateOf(
         entry.nextStep.isNotBlank() || entry.responsible.isNotBlank() || entry.dueDate.isNotBlank() || entry.followUpDone
     ) }
@@ -359,6 +362,107 @@ internal fun PointEditor(
             ) {
                 Hint(context)
                 Text(prompt.question)
+                if (prompt.supportsYesNoQuickAnswer() && answer.isBlank()) {
+                    Hint("Schnellantwort")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = answer == "Ja",
+                            onClick = { answer = "Ja" },
+                            label = { Text("Ja") },
+                            modifier = Modifier.testTag("quick-answer-yes")
+                        )
+                        FilterChip(
+                            selected = answer == "Nein",
+                            onClick = { answer = "Nein" },
+                            label = { Text("Nein") },
+                            modifier = Modifier.testTag("quick-answer-no")
+                        )
+                    }
+                }
+                OutlinedTextField(answer, { answer = it }, Modifier.fillMaxWidth().testTag("answer"),
+                    minLines = 2, maxLines = 5, label = { Text("Antwort") })
+                OutlinedTextField(comment, { comment = it }, Modifier.fillMaxWidth().testTag("comment"),
+                    minLines = 2, maxLines = 5, label = { Text("Mein Kommentar") })
+                Hint("Prüfergebnis")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ReviewOutcome.entries.forEach { option ->
+                        FilterChip(
+                            selected = outcome == option,
+                            onClick = { outcome = option },
+                            label = { Text(option.label) },
+                            modifier = Modifier.testTag("outcome-${option.name.lowercase()}")
+                        )
+                    }
+                }
+                TextButton({ detailsOpen = !detailsOpen }) {
+                    Text("Weitere Angaben")
+                    ExpandIndicator(detailsOpen, compact = true)
+                }
+                if (detailsOpen) {
+                    Hint("Auffälligkeit einschätzen")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        IssuePriority.entries.forEach { option ->
+                            FilterChip(priority == option, { priority = option }, { Text(option.label) })
+                        }
+                    }
+                    OutlinedTextField(
+                        estimatedCost,
+                        { estimatedCost = it.take(100) },
+                        Modifier.fillMaxWidth(),
+                        label = { Text("Grobe Kosten") },
+                        placeholder = { Text("z. B. 8.000–12.000 € oder noch offen") },
+                        singleLine = true
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(specialistReview, role = Role.Checkbox) {
+                            specialistReview = it
+                        },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(specialistReview, onCheckedChange = null)
+                        Text("Fachperson soll das prüfen")
+                    }
+                    Hint("Herkunft der Information")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        InformationSource.entries.forEach { option ->
+                            FilterChip(
+                                selected = source == option,
+                                onClick = { source = option },
+                                label = { Text(option.label) },
+                                modifier = Modifier.testTag("source-${option.name.lowercase()}")
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        sourceDetail, { sourceDetail = it.take(1000) }, Modifier.fillMaxWidth().testTag("source-detail"),
+                        singleLine = true, label = { Text("Quelle oder Beleg") },
+                        placeholder = { Text("z. B. Exposé, Seite 3") }
+                    )
+                    TextButton({ followUpOpen = !followUpOpen }) {
+                        Text(if (followUpOpen) "Nachverfolgung ausblenden" else "Offenen Punkt nachhalten")
+                    }
+                    if (followUpOpen) {
+                        OutlinedTextField(
+                            nextStep, { nextStep = it.take(1000) }, Modifier.fillMaxWidth().testTag("followup-request"),
+                            label = { Text("Was fehlt noch?") }, placeholder = { Text("z. B. Prüfbericht zur Heizung") }
+                        )
+                        OutlinedTextField(
+                            responsible, { responsible = it.take(200) }, Modifier.fillMaxWidth().testTag("followup-owner"),
+                            label = { Text("Wer klärt das?") }, placeholder = { Text("z. B. Verkäuferseite") }
+                        )
+                        OutlinedTextField(
+                            dueDate, { dueDate = it.take(40) }, Modifier.fillMaxWidth().testTag("followup-date"),
+                            label = { Text("Bis wann?") }, placeholder = { Text("z. B. 15.01.2027") }, singleLine = true
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().toggleable(followUpDone, role = Role.Checkbox) { followUpDone = it },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(followUpDone, onCheckedChange = null)
+                            Text("Nachverfolgung abgeschlossen")
+                        }
+                    }
+                }
                 photoAccess?.let { access ->
                     Hint("Fotos nur zu diesem Prüfkriterium")
                     Row(
@@ -403,101 +507,6 @@ internal fun PointEditor(
                         TextButton({ photos = photos.filterNot { it.reference == photo.reference } }) {
                             Text("Foto entfernen")
                         }
-                    }
-                }
-                if (prompt.supportsYesNoQuickAnswer() && answer.isBlank()) {
-                    Hint("Schnellantwort")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = answer == "Ja",
-                            onClick = { answer = "Ja" },
-                            label = { Text("Ja") },
-                            modifier = Modifier.testTag("quick-answer-yes")
-                        )
-                        FilterChip(
-                            selected = answer == "Nein",
-                            onClick = { answer = "Nein" },
-                            label = { Text("Nein") },
-                            modifier = Modifier.testTag("quick-answer-no")
-                        )
-                    }
-                }
-                OutlinedTextField(answer, { answer = it }, Modifier.fillMaxWidth().testTag("answer"),
-                    minLines = 2, maxLines = 5, label = { Text("Antwort") })
-                OutlinedTextField(comment, { comment = it }, Modifier.fillMaxWidth().testTag("comment"),
-                    minLines = 2, maxLines = 5, label = { Text("Mein Kommentar") })
-                Hint("Prüfergebnis · unabhängig vom Bearbeitungs-Haken")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ReviewOutcome.entries.forEach { option ->
-                        FilterChip(
-                            selected = outcome == option,
-                            onClick = { outcome = option },
-                            label = { Text(option.label) },
-                            modifier = Modifier.testTag("outcome-${option.name.lowercase()}")
-                        )
-                    }
-                }
-                Hint("Auffälligkeit einschätzen")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    IssuePriority.entries.forEach { option ->
-                        FilterChip(priority == option, { priority = option }, { Text(option.label) })
-                    }
-                }
-                OutlinedTextField(
-                    estimatedCost,
-                    { estimatedCost = it.take(100) },
-                    Modifier.fillMaxWidth(),
-                    label = { Text("Grobe Kosten") },
-                    placeholder = { Text("z. B. 8.000–12.000 € oder noch offen") },
-                    singleLine = true
-                )
-                Row(
-                    Modifier.fillMaxWidth().toggleable(specialistReview, role = Role.Checkbox) {
-                        specialistReview = it
-                    },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(specialistReview, onCheckedChange = null)
-                    Text("Fachperson soll das prüfen")
-                }
-                Hint("Herkunft der Information")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    InformationSource.entries.forEach { option ->
-                        FilterChip(
-                            selected = source == option,
-                            onClick = { source = option },
-                            label = { Text(option.label) },
-                            modifier = Modifier.testTag("source-${option.name.lowercase()}")
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    sourceDetail, { sourceDetail = it.take(1000) }, Modifier.fillMaxWidth().testTag("source-detail"),
-                    singleLine = true, label = { Text("Quelle oder Beleg") },
-                    placeholder = { Text("z. B. Exposé, Seite 3") }
-                )
-                TextButton({ followUpOpen = !followUpOpen }) {
-                    Text(if (followUpOpen) "Nachverfolgung ausblenden" else "Offenen Punkt nachhalten")
-                }
-                if (followUpOpen) {
-                    OutlinedTextField(
-                        nextStep, { nextStep = it.take(1000) }, Modifier.fillMaxWidth().testTag("followup-request"),
-                        label = { Text("Was fehlt noch?") }, placeholder = { Text("z. B. Prüfbericht zur Heizung") }
-                    )
-                    OutlinedTextField(
-                        responsible, { responsible = it.take(200) }, Modifier.fillMaxWidth().testTag("followup-owner"),
-                        label = { Text("Wer klärt das?") }, placeholder = { Text("z. B. Verkäuferseite") }
-                    )
-                    OutlinedTextField(
-                        dueDate, { dueDate = it.take(40) }, Modifier.fillMaxWidth().testTag("followup-date"),
-                        label = { Text("Bis wann?") }, placeholder = { Text("z. B. 15.01.2027") }, singleLine = true
-                    )
-                    Row(
-                        Modifier.fillMaxWidth().toggleable(followUpDone, role = Role.Checkbox) { followUpDone = it },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(followUpDone, onCheckedChange = null)
-                        Text("Nachverfolgung abgeschlossen")
                     }
                 }
                 if (checked == null) {

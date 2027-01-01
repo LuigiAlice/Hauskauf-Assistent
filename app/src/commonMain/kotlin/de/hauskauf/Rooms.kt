@@ -120,7 +120,7 @@ private fun House.localPlaceProgress(placeId: Int): PlaceProgress {
     val recorded = notes?.checked.orEmpty() + notes?.texts.orEmpty().keys
     val prompts = (visible + extras).distinctBy { it.id }
     val concernCount = notes?.texts.orEmpty().values.count {
-        it.outcome in setOf(ReviewOutcome.CONCERN, ReviewOutcome.UNCLEAR, ReviewOutcome.INACCESSIBLE)
+        it.isFinding
     } + notes?.report?.selectedFindings.orEmpty().count { it != "Unauffällig" }
     return PlaceProgress(prompts.count { it.id in recorded }, prompts.size, concernCount)
 }

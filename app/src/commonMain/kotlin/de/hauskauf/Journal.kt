@@ -138,7 +138,8 @@ data class PropertyDocument(
     val title: String,
     val status: DocumentStatus = DocumentStatus.MISSING,
     val note: String = "",
-    val reference: String = ""
+    val reference: String = "",
+    val locationHint: String = ""
 )
 
 private fun standardDocumentChecklist() = listOf(
@@ -603,8 +604,46 @@ data class Journal(
         houses.any { house -> house.photoLinks().any { it.reference == reference } }
 }
 
+internal class JournalConflict : IllegalStateException()
+
 interface JournalStore {
     val warning: String? get() = null
+    val status: String? get() = warning
     fun read(): Journal
     fun write(journal: Journal)
+}
+
+// Validate before replacing a live journal. Never traverse untrusted parent links recursively.
+internal fun Journal.validatedBackup(): Journal {
+    require(houses.all { it.id > 0 } && houses.distinctBy { it.id }.size == houses.size)
+    require(nextId > (houses.maxOfOrNull { it.id } ?: 0) && nextId < Int.MAX_VALUE)
+    for (house in houses) {
+        val places = house.places.associateBy { it.id }
+        require(places.size == house.places.size)
+        val names = mutableSetOf<Pair<Int?, String>>()
+        for (place in house.places) {
+            require(place.id in 1 until Int.MAX_VALUE && place.name.isNotBlank())
+            require(place.kind != Kind.ROOM || place.parentId != null)
+            require(place.roomType == null || place.kind == Kind.ROOM)
+            require(place.areaType == null || place.areaType.kind == place.kind)
+            if (!place.removed) require(names.add(place.parentId to place.name.trim().lowercase()))
+            var parent = place.parentId
+            val visited = mutableSetOf(place.id)
+            while (parent != null) {
+                require(visited.add(parent))
+                val node = requireNotNull(places[parent])
+                require(node.kind != Kind.ROOM)
+                parent = node.parentId
+            }
+        }
+        require(house.questions.all { it.placeId in places })
+        require(house.costEstimates.all { it.placeId == null || it.placeId in places })
+        require(house.placeNotes.keys.all { it in places })
+        require(house.visits.distinctBy { it.number }.size == house.visits.size)
+        for (visit in house.visits) {
+            require(listOf(visit.reports.keys, visit.checks.keys, visit.texts.keys, visit.photos.keys,
+                visit.placePaths.keys, visit.roomTypes.keys).all { ids -> ids.all { it in places } })
+        }
+    }
+    return this
 }

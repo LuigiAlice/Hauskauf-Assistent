@@ -21,22 +21,28 @@ import kotlinx.coroutines.launch
 class Session(private val store: JournalStore) {
     var journal by mutableStateOf(store.read())
         private set
+    val storageStatus get() = store.status
     var storageWarning by mutableStateOf(store.warning)
         private set
     var error by mutableStateOf(false)
+    var conflict by mutableStateOf(false)
+        private set
 
     fun save(next: Journal): Boolean = try {
         store.write(next)
         journal = next
         storageWarning = store.warning
         true
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        conflict = failure is JournalConflict
         error = true
         false
     }
 }
 
 internal val LocalScreenAction = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
+
+private const val STRUCTURE_HEADER_ITEMS = 2
 
 private enum class Page { Object, Questions, Lists, Catalog, Protocol, Create }
 
@@ -71,11 +77,28 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
     }
     val showPhotos: ((Int) -> Unit)? = photoAccess?.let { { id: Int -> photoPlace = id } }
     val releasePhotoIfUnused: (String) -> Unit = { reference ->
-        if (!session.journal.referencesPhoto(reference)) photoAccess?.release?.invoke(reference)
+        if (!session.journal.referencesPhoto(reference) && session.journal.houses.none { h -> h.documents.any { it.reference == reference } }) photoAccess?.release?.invoke(reference)
     }
     val objectScroll = key(house?.id) { rememberLazyListState() }
 
-    fun save(h: House) = session.save(journal.replace(h))
+    fun replaceJournal(next: Journal): Boolean {
+        val old = session.journal
+        if (!session.save(next)) return false
+        if (photoAccess != null || documentAccess != null) {
+            fun Journal.references() = houses.flatMap { h ->
+                h.photoLinks().map { it.reference }.toList() + h.documents.map { it.reference }
+            }.filter(String::isNotBlank).toSet()
+            (old.references() - next.references()).forEach { ref ->
+                if (old.referencesPhoto(ref)) photoAccess?.release?.invoke(ref)
+                else documentAccess?.release?.invoke(ref)
+            }
+        }
+        return true
+    }
+    fun save(h: House): Boolean {
+        val next = journal.replace(h)
+        return if (house?.documents != h.documents) replaceJournal(next) else session.save(next)
+    }
     fun inspect(id: Int) {
         house?.let { save(it.copy(lastPlaceId = id)) }
         placeId = id
@@ -126,7 +149,7 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
         if (page == Page.Object && house != null && target != null) {
             val row = house.walkPlaces(expanded = { it.id in expandedPlaces })
                 .indexOfFirst { (place) -> place.id == target }
-            if (row >= 0) objectScroll.scrollToItem(row + 1)
+            if (row >= 0) objectScroll.scrollToItem(row + STRUCTURE_HEADER_ITEMS)
             returnPlace = null
         }
     }
@@ -136,12 +159,12 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
             val places = house.walkPlaces(expanded = { it.id in expandedPlaces }).map { it.first }
             snapshotFlow {
                 val layout = objectScroll.layoutInfo
-                val visiblePlaces = layout.visibleItemsInfo.filter { it.index in 1..places.size }
+                val visiblePlaces = layout.visibleItemsInfo.filter { it.index - STRUCTURE_HEADER_ITEMS in places.indices }
                 val currentRow = visiblePlaces.maxByOrNull { item ->
                     (minOf(item.offset + item.size, layout.viewportEndOffset) -
                         maxOf(item.offset, layout.viewportStartOffset)).coerceAtLeast(0)
                 }
-                currentRow?.index?.minus(1)
+                currentRow?.index?.minus(STRUCTURE_HEADER_ITEMS)
             }.collect { index ->
                 index?.let { places.getOrNull(it)?.id }?.let { currentPlace = it }
             }
@@ -151,7 +174,15 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
     back(page != Page.Object, ::showObject)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (house == null) {
-            CreateObject(::create, showScreenAction = true)
+            Column {
+                session.storageWarning?.let { Hint(it, modifier = Modifier.padding(12.dp)) }
+                CreateObject(::create, showScreenAction = true, backup = backupAccess, restore = { next ->
+                    if (replaceJournal(next)) {
+                        selected = next.houses.firstOrNull()?.id
+                        true
+                    } else false
+                })
+            }
         } else {
             Column(Modifier.fillMaxSize()) {
                 Row(
@@ -222,9 +253,9 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
                             Page.Questions -> Questions(house, ::save, now)
                             Page.Protocol -> ProtocolPage(
                                 house, ::save, copyReportText, photoAccess, journal, documentAccess, backupAccess,
-                                printReport
+                                printReport, storageStatus = session.storageStatus
                             ) { restored ->
-                                val saved = session.save(restored)
+                                val saved = replaceJournal(restored)
                                 if (saved) {
                                     selected = restored.houses.firstOrNull()?.id
                                     returnPlace = null
@@ -288,7 +319,7 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
                     number == null -> house.detachPlacePhoto(selectedPlace, reference)
                     else -> house.detachPhoto(selectedPlace, number, reference)
                 }
-                if (save(updated) && !session.journal.referencesPhoto(reference)) photoAccess.release(reference)
+                if (save(updated)) releasePhotoIfUnused(reference)
             },
             updateCaption = { number, reference, caption ->
                 save(house.updatePhotoCaption(selectedPlace, number, reference, caption))
@@ -303,11 +334,7 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
         onDismissRequest = { deleting = false }, title = { Text("„${house.name}“ löschen?") },
         text = { Text("Alle Termine, Notizen und Fragen dieses Hauses werden unwiderruflich gelöscht.") },
         confirmButton = { TextButton({
-            if (session.save(journal.remove(house.id))) {
-                if (photoAccess != null) {
-                    house.photoLinks().map { it.reference }.distinct()
-                        .filterNot(session.journal::referencesPhoto).forEach(photoAccess.release)
-                }
+            if (replaceJournal(journal.remove(house.id))) {
                 deleting = false
                 selected = session.journal.houses.firstOrNull()?.id
             }
@@ -315,7 +342,8 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
         dismissButton = { TextButton({ deleting = false }) { Text("Abbrechen") } })
     if (session.error) AlertDialog(onDismissRequest = { session.error = false },
         title = { Text("Nicht gespeichert") },
-        text = { Text("Prüfe freien Speicherplatz und Schreibzugriff. Die bisherige Akte ist unverändert.") },
+        text = { Text(if (session.conflict) "Die Akte wurde in einem anderen Tab geändert. Lade die Seite neu, um den gespeicherten Stand zu übernehmen. Deine letzte Änderung wurde nicht gespeichert."
+            else "Prüfe freien Speicherplatz und Schreibzugriff. Die bisherige Akte ist unverändert.") },
         confirmButton = { TextButton({ session.error = false }) { Text("Verstanden") } })
 }
 
@@ -338,7 +366,8 @@ private fun PlaceBreadcrumb(house: House, placeId: Int, navigate: (Int) -> Unit)
 }
 
 @Composable
-private fun CreateObject(create: (String) -> Unit, showScreenAction: Boolean = false) {
+private fun CreateObject(create: (String) -> Unit, showScreenAction: Boolean = false,
+    backup: BackupAccess? = null, restore: (Journal) -> Boolean = { false }) {
     var name by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth()) {
         Feed {
@@ -353,6 +382,7 @@ private fun CreateObject(create: (String) -> Unit, showScreenAction: Boolean = f
                         label = { Text("Objektkürzel") }, placeholder = { Text("z. B. Haus A") },
                         singleLine = true
                     )
+                    if (backup != null) RestoreAction(backup, restore)
                     Button({ create(name) }, enabled = name.isNotBlank()) { Text("Objekt anlegen") }
                 }
             }

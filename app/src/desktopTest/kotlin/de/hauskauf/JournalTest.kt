@@ -3,6 +3,41 @@ package de.hauskauf
 import kotlin.test.*
 
 class JournalTest {
+    @Test fun backupRejectsCyclesAndMissingParents() {
+        val journal = Journal().add("Test").validatedBackup()
+        val house = journal.houses.single()
+        for (parent in listOf(1, 2, 99)) {
+            val invalid = house.copy(places = listOf(
+                Place(1, "A", Kind.AREA, parent), Place(2, "B", Kind.AREA, 1)
+            ))
+            assertFailsWith<IllegalArgumentException> { journal.replace(invalid).validatedBackup() }
+        }
+    }
+
+    @Test fun bundleExcludesDeselectedPhotoDetails() {
+        val house = House(1, "Test").copy(objectPhotos = listOf(
+            PhotoLink("first", "Mo", "Ausgewählt"), PhotoLink("other", "Mo", "Privat")
+        ))
+        val bundle = house.bundleCopy(mapOf("first" to "bilder/1.jpg"))
+        assertEquals("bilder/1.jpg", bundle.objectPhotos.single().reference)
+        val report = bundle.protocol().asMarkdown()
+        assertFalse(report.contains("Privat"))
+        assertTrue(report.contains("Ausgewählt"))
+    }
+
+    @Test fun reportSearchRespectsStructuredFilter() {
+        val house = Journal().add("Test").houses.single()
+            .recordAtPlace("R11", 1, PointText(outcome = ReviewOutcome.CONCERN, nextStep = "Testsuche prüfen"))
+            .recordAtPlace("R12", 1, PointText(answer = "Testsuche offen", outcome = ReviewOutcome.CLEAR))
+        val report = house.protocol()
+        for (filter in listOf(ProtocolFilter.OPEN, ProtocolFilter.FINDINGS)) {
+            val result = report.filtered(filter, "Testsuche").asText()
+            assertTrue(result.contains("R11"))
+            assertFalse(result.contains("R12"))
+            assertTrue(report.filtered(filter, "unbekannter Suchtext").sections.isEmpty())
+        }
+    }
+
     @Test fun followUpRetainsHistoryAndReopens() {
         val first = House(1, "A").start("Mo").observe(Finding.SMELL, "Nord").finish()
         val answered = first.answer(first.open.single(), "Nur Zusage", "Di", false)

@@ -253,7 +253,7 @@ private fun PhotoThumbnail(photo: PhotoLink, index: Int, access: PhotoAccess, on
                     Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(Sage),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (loaded) "Nicht verfügbar" else "…", fontSize = MaterialTheme.typography.labelSmall.fontSize)
+                    Text(if (loaded) "Foto fehlt" else "…", color = if (loaded) MaterialTheme.colorScheme.error else Slate, fontSize = MaterialTheme.typography.labelSmall.fontSize)
                 }
             }
         }
@@ -280,7 +280,7 @@ private fun PhotoPreviewDialog(photo: PhotoLink, label: String, access: PhotoAcc
             if (current != null) {
                 Image(current, label, Modifier.fillMaxWidth().heightIn(max = 420.dp))
             } else {
-                if (loading) CircularProgressIndicator() else Hint("Bild nicht verfügbar")
+                if (loading) CircularProgressIndicator() else Hint("Foto nicht erreichbar. Prüfe den Speicherort und die Leseberechtigung.")
             }
         },
         confirmButton = { TextButton(dismiss) { Text("Schließen") } }
@@ -322,7 +322,7 @@ private fun PhotoRow(
                         Modifier.size(72.dp).clip(RoundedCornerShape(8.dp)).background(Sage),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (loaded) "Nicht verfügbar" else "…", fontSize = MaterialTheme.typography.labelSmall.fontSize)
+                        Text(if (loaded) "Foto fehlt" else "…", color = if (loaded) MaterialTheme.colorScheme.error else Slate, fontSize = MaterialTheme.typography.labelSmall.fontSize)
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

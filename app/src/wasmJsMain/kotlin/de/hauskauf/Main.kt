@@ -25,11 +25,12 @@ private class BrowserJournalStore : JournalStore {
     private val key = "hauskauf-assistent.journal"
     private val sessionKey = "hauskauf-assistent.session-only"
     private val compressedPrefix = "HAJ1:"
-    private var localReadable = true
+    private var baseline: String? = null
     private var sessionOnly = false
 
     override val warning: String?
         get() = if (sessionOnly) "Nur in diesem Browser-Tab gespeichert. Beim Schließen geht dieser Stand verloren." else null
+    override val status: String get() = warning ?: "Lokaler Browserspeicher"
 
     override fun read(): Journal {
         val savedInSession = try {
@@ -41,7 +42,11 @@ private class BrowserJournalStore : JournalStore {
             sessionOnly = true
             return decode(savedInSession)
         }
-        val saved = try { storage.getItem(key) } catch (_: JsException) { localReadable = false; null } ?: return Journal()
+        val saved = try { storage.getItem(key) } catch (_: JsException) {
+            sessionOnly = true
+            null
+        } ?: return Journal()
+        baseline = saved
         return decode(saved)
     }
 
@@ -56,8 +61,10 @@ private class BrowserJournalStore : JournalStore {
     override fun write(journal: Journal) {
         val json = format.encodeToString(Journal.serializer(), journal)
         val saved = compressedPrefix + LZString.compressToUTF16(json)
-        val persisted = localReadable && try {
+        val persisted = !sessionOnly && try {
+            if (storage.getItem(key) != baseline) throw JournalConflict()
             storage.setItem(key, saved)
+            baseline = saved
             true
         } catch (_: JsException) {
             false
@@ -88,7 +95,7 @@ fun main() {
             val action: (@Composable () -> Unit)? = if (supportsFullscreen()) {
                 { FullscreenButton() }
             } else null
-            CompositionLocalProvider(LocalScreenAction provides action) { App(session, ::localTime) }
+            CompositionLocalProvider(LocalScreenAction provides action) { App(session, ::localTime, backupAccess = browserBackup) }
         }
     }
 }
@@ -131,3 +138,38 @@ private fun FullscreenButton() {
         }
     }
 }
+
+private val browserBackup = BackupAccess(
+    save = { name, content, failed -> downloadBackup(name, content, failed) },
+    open = { selected, failed -> chooseBackup(selected, failed) }
+)
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun downloadBackup(name: String, content: String, failed: () -> Unit): Unit = js("""{
+    try {
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(new Blob([content], {type: 'application/json'}));
+        link.href = url;
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { failed(); }
+}""")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun chooseBackup(selected: (String) -> Unit, failed: () -> Unit): Unit = js("""{
+    try {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+        input.onchange = async () => {
+            const file = input.files[0];
+            if (!file) return;
+            try {
+                const bytes = await file.arrayBuffer();
+                selected(new TextDecoder('utf-8', {fatal:true}).decode(bytes));
+            } catch (e) { failed(); }
+        };
+        input.click();
+    } catch (e) { failed(); }
+}""")

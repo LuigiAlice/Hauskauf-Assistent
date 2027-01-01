@@ -22,7 +22,7 @@ Im **Protokoll** kannst du die gespeicherten Befunde, Notizen und Prüfergebniss
 
 ## Web-App
 
-Die Browserfassung speichert ihre Akte lokal im `localStorage` des jeweiligen Browsers. Sie synchronisiert keine Daten und lädt keine Akte hoch. Der Web-Build entsteht mit `./gradlew :app:wasmJsBrowserDistribution`. Die [Web-App auf GitHub Pages](https://luigialice.github.io/Hauskauf-Assistent/) wird aus dem Workflow in `.github/workflows/pages.yml` gebaut und veröffentlicht. Browser-Dateiauswahl, Fotozugriff und Sicherungsdialoge der nativen Apps stehen in dieser Webfassung noch nicht bereit.
+Die Browserfassung speichert ihre Akte lokal im `localStorage` des jeweiligen Browsers. Sie synchronisiert keine Daten und lädt keine Akte hoch. Der Web-Build entsteht mit `./gradlew :app:wasmJsBrowserDistribution`. Die [Web-App auf GitHub Pages](https://luigialice.github.io/Hauskauf-Assistent/) wird aus dem Workflow in `.github/workflows/pages.yml` gebaut und veröffentlicht. Im Protokoll kannst du eine JSON-Sicherung herunterladen und wieder einspielen. Bei einer Warnung zum Tab-Speicher vor dem Schließen sichern. Fotozugriff, Dokumentverknüpfungen und ZIP-Export sind den nativen Apps vorbehalten.
 
 ## Zielbild für Version 1
 
