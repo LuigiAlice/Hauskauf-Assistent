@@ -5,6 +5,7 @@
   const appleWebKit = /AppleWebKit/.test(navigator.userAgent) &&
     (navigator.vendor === 'Apple Computer, Inc.' || /iPad|iPhone|iPod/.test(navigator.userAgent));
   if (mode === 'standard' || (!appleWebKit && mode !== 'webkit' && mode !== 'frame')) return;
+  window.houseWebKitFrames = true;
 
   const root = document.getElementById('root');
   const canvas = HTMLCanvasElement.prototype;
@@ -17,15 +18,15 @@
     }
     // The callback alone fixed the blank page in our WebKit test. Keep
     // buffer preservation opt-in because it can increase tablet memory use.
-    const attributes = mode === 'webkit' ? { ...options, preserveDrawingBuffer: true } : options;
-    const context = getContext.call(this, type, attributes);
+    const context = getContext.call(this, type, { ...options, preserveDrawingBuffer: true });
     if (context) {
       gl = context;
       if (canvas.getContext === composeContext) canvas.getContext = getContext;
     }
     return context;
   }
-  canvas.getContext = composeContext;
+  // Only the explicit buffer mode needs a context hook and extra flushes.
+  if (mode === 'webkit') canvas.getContext = composeContext;
 
   // Give WebKit a JavaScript callback rather than a Wasm export. Keep the
   // native frame clock and request ID so cancellation still works.

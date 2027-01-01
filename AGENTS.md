@@ -26,7 +26,7 @@ Deutschsprachiger Offline-Prototyp für private Hauskäufer in Deutschland. Andr
 
 Lists.kt bündelt Fortschritt, Maklerphase und Suche. Der Stift öffnet den Editor, die Frage schaltet den Haken um.
 
-Die HTML-Hülle lädt [webkit-frames.js](app/src/wasmJsMain/resources/webkit-frames.js) vor der App. Bei WebKit-Änderungen den [Bildtest](tests/WebKitStart.swift) laut [Start](docs/Start.md#webkit-bildtest-auf-dem-mac) wiederholen. Die Startkarte muss sichtbar sein, auch wenn Compose bereits eine erfolgreiche Initialisierung meldet.
+Die HTML-Hülle lädt [webkit-frames.js](app/src/wasmJsMain/resources/webkit-frames.js) vor der App. Der [Webpack-Loader](app/webpack/skiko-loader.cjs) schützt Skiko-Aufrufe auf WebKit vor falschen Koordinaten (SKIKO-1230). Nach Skiko-Updates die Generatorform und den Bedarf für die Korrektur neu prüfen. Bei WebKit-Änderungen den [Bildtest](tests/WebKitStart.swift) laut [Start](docs/Start.md#webkit-bildtest-auf-dem-mac) wiederholen. Start und langsames Scrollen mit `--scroll` getrennt prüfen. Die Bedienungshilfen können Karten melden, die im Bild fehlen.
 
 Die maximale Webbreite in index.html mit phoneWidth in Design.kt abgleichen. Die HTML-Hülle zeigt den Ladestatus und prüft WebAssembly GC. Main.kt meldet den ersten Zeichenlauf an houseFrameDrawn. Die HTML-Hülle blendet dann die Startanzeige aus. Bei ?grafik=2d kopiert sie das WebGL-Bild einschließlich Teilaktualisierungen auf ein 2D-Canvas. Nach Compose- oder Skiko-Updates den Zugriff auf Shadow DOM und WebGL-Zeichenaufrufe mit Eingabe und Drehung prüfen. Bei Startproblemen auch blockierte Skripte und langsames Laden prüfen.
 

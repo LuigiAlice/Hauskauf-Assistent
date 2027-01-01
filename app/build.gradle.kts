@@ -97,6 +97,10 @@ val generateCatalog = tasks.register("generateCatalog") {
 }
 kotlin.sourceSets.commonMain { kotlin.srcDir(generateCatalog) }
 
+tasks.matching { it.name.startsWith("wasmJs") && it.name.endsWith("Webpack") }.configureEach {
+    inputs.file("webpack/skiko-loader.cjs")
+}
+
 if (System.getProperty("os.name").startsWith("Mac")) {
     val cameraDir = layout.buildDirectory.dir("generated/macCamera")
     val compileCamera = tasks.register<Exec>("compileMacCamera") {
