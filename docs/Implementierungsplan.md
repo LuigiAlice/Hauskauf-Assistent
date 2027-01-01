@@ -84,6 +84,10 @@ Bei älteren JSON-Strukturen gelten fehlende Typen als `null` und fehlende Text-
 
 ## Abnahme für GPT Luna Max
 
+### WebKit-Bildausgabe (E-130)
+
+01.01.2027, macOS 27.2.1, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. [WebKit-Bildtest](Start.md#webkit-bildtest-auf-dem-mac) mit Swift-Compiler, isoliertem Profil, simulierter Fenstersichtbarkeit und nativem Bildtakt auf localhost. Im Test mit automatischer Korrektur waren 4560 dunkle Bildpunkte in der Startkarte sichtbar. Kontrolllauf ohne Korrektur mit `?grafik=standard` ergab 0 trotz vorhandenem Bedientext. Chromium mit Touch-Emulation zeigte nach Eingabe und Drehung das Testhaus in allen Modi. Standardaufruf in Chromium blieb unverändert. Physisches iPad noch offen.
+
 ### Rückkehr zur gemeinsamen Oberfläche (E-129)
 
 01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. Im leeren Chromium-Testprofil auf localhost öffnete das frühere HTML-Lesezeichen die Compose-App. Das dort angelegte Testhaus war nach Aufruf der Standardadresse und im 2D-Grafikmodus sichtbar. Kein Link zur separaten Oberfläche. Die Ursache der leeren Anzeige auf dem betroffenen iPad bleibt offen.
@@ -702,3 +706,4 @@ Bei jeder weiteren Entscheidung unten eine neue Zeile mit fortlaufender Nummer, 
 | E-127 | 01.01.2027 | Startsignal aus E-125 auf den Zeichenlauf verschieben und alternative Anzeige anbieten | Nach der Ladeanzeige blieb die Seite auf dem iPad leer | ?grafik=2d kopiert das Skiko-Bild nach Zeichenvorgängen auf ein zweites Canvas. Zusätzlicher Grafikaufwand nur auf Wunsch. Eingabe und Speicher bleiben unverändert | lokal geprüft, iPad-Test offen |
 | E-128 | 01.01.2027 | HTML-Ansicht als Ausweichweg für E-127 | Die 2D-Kopie blieb auf dem betroffenen iPad ebenfalls leer | Native Formulare ohne ComposeViewport, Canvas oder WebGL. Bestehende Speicherlogik für Objekte, Ortsfragen, Inserat, Makler, Protokoll und JSON. Vollansicht bleibt verfügbar | abgelöst durch E-129 |
 | E-129 | 01.01.2027 | Separate HTML-Ansicht aus E-128 entfernen | Nur eine gemeinsame Oberfläche pflegen | Alle Web-Einstiege verwenden wieder Compose. Die lokale Hausakte und der Grafikmodus aus E-127 bleiben erhalten. Die leere Anzeige auf dem iPad ist weiterhin offen | umgesetzt |
+| E-130 | 01.01.2027 | E-127 und E-129 um WebKit-Korrektur ergänzen | Weiße Compose-Fläche trotz vorhandener Bedienelemente, siehe [CMP-11109](https://youtrack.jetbrains.com/issue/CMP-11109) | JavaScript ruft den Frame-Callback auf und führt danach gl.flush() auf dem Compose-Kontext aus. Bildpuffer nur auf Wunsch erhalten. Bei WebKit-Updates erneut prüfen | lokal geprüft, iPad-Test offen |

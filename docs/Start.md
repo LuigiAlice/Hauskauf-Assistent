@@ -49,7 +49,7 @@ Android speichert `journal.json` im privaten App-Verzeichnis `noBackupFilesDir`.
 
 Tippe rechts oben auf das Symbol mit vier Ecken, um Vollbild zu öffnen oder zu beenden. Es erscheint in Browsern mit aktivierter Vollbildfunktion. Während der Ortsprüfung erreichst du **+ Objekt** über **Struktur**.
 
-Für Safari auf dem iPad ist [WebAssembly GC ab iPadOS 18.2](https://webkit.org/blog/16301/webkit-features-in-safari-18-2/) erforderlich. Auf Tablets bleibt die App mittig in einer Spalte. Auf einzelnen iPads bleibt die Compose-Oberfläche nach dem Laden leer. Auch die alternative Grafikdarstellung (`?grafik=2d`) benötigt WebGL und hat das Problem auf dem getesteten iPad nicht behoben.
+Für Safari auf dem iPad ist [WebAssembly GC ab iPadOS 18.2](https://webkit.org/blog/16301/webkit-features-in-safari-18-2/) erforderlich. Auf Tablets bleibt die App mittig in einer Spalte. Auf Apple-WebKit ist die Korrektur für eine weiße Zeichenfläche automatisch aktiv. Bleibt die Seite weiß, probiere im selben Browserprofil die [Anzeige mit erhaltenem Bildpuffer](https://luigialice.github.io/Hauskauf-Assistent/?grafik=webkit). Sie kann mehr Grafikspeicher benötigen. Der normale Link verwendet wieder die automatische Auswahl.
 
 Beim Öffnen erscheint „Die App wird geladen …“. Nach 20 Sekunden kannst du weiter warten oder **Erneut laden** wählen. Falls der Start fehlschlägt, prüfe die Verbindung und die Inhaltsblocker für diese Website. Lösche keine Websitedaten, da dabei die lokale Hausakte und Fotos verloren gehen können.
 
@@ -66,6 +66,18 @@ Für einen lokalen Web-Build JDK 21 und den Projekt-Wrapper verwenden:
 ```
 
 Die statische Ausgabe liegt unter `app/build/dist/wasmJs/productionExecutable`. Der GitHub-Pages-Workflow baut diese Ausgabe bei Änderungen auf `main` und veröffentlicht sie automatisch.
+
+### WebKit-Bildtest auf dem Mac
+
+Nach dem Web-Build die Ausgabe lokal bereitstellen.
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory app/build/dist/wasmJs/productionExecutable
+```
+
+In einem zweiten Terminal am Projektstamm `swift tests/WebKitStart.swift` ausführen. Der Test verwendet ein leeres, nicht persistentes WKWebView und simuliert ein sichtbares Fenster. Er prüft die Startkarte im Speicher ohne gespeichertes Bildschirmfoto. Danach den lokalen Server mit Strg+C beenden.
+
+Für den Vergleich erzwingt `?grafik=frame` den JavaScript-Aufruf mit WebGL-Flush, `?grafik=webkit` erhält zusätzlich den Bildpuffer und `?grafik=standard` schaltet die Korrektur aus. Auf dem iPad Start, Texteingabe, Scrollen und Drehen mit einem erfundenen Testobjekt prüfen.
 
 ## Erster Durchlauf
 

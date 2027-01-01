@@ -26,6 +26,8 @@ Deutschsprachiger Offline-Prototyp für private Hauskäufer in Deutschland. Andr
 
 Lists.kt bündelt Fortschritt, Maklerphase und Suche. Der Stift öffnet den Editor, die Frage schaltet den Haken um.
 
+Die HTML-Hülle lädt [webkit-frames.js](app/src/wasmJsMain/resources/webkit-frames.js) vor der App. Bei WebKit-Änderungen den [Bildtest](tests/WebKitStart.swift) laut [Start](docs/Start.md#webkit-bildtest-auf-dem-mac) wiederholen. Die Startkarte muss sichtbar sein, auch wenn Compose bereits eine erfolgreiche Initialisierung meldet.
+
 Die maximale Webbreite in index.html mit phoneWidth in Design.kt abgleichen. Die HTML-Hülle zeigt den Ladestatus und prüft WebAssembly GC. Main.kt meldet den ersten Zeichenlauf an houseFrameDrawn. Die HTML-Hülle blendet dann die Startanzeige aus. Bei ?grafik=2d kopiert sie das WebGL-Bild einschließlich Teilaktualisierungen auf ein 2D-Canvas. Nach Compose- oder Skiko-Updates den Zugriff auf Shadow DOM und WebGL-Zeichenaufrufe mit Eingabe und Drehung prüfen. Bei Startproblemen auch blockierte Skripte und langsames Laden prüfen.
 
 Der Wasm-Einstieg stellt über LocalScreenAction den Vollbildschalter bereit. Der Zustand folgt fullscreenchange.
