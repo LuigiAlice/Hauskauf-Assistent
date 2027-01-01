@@ -84,6 +84,10 @@ Bei älteren JSON-Strukturen gelten fehlende Typen als `null` und fehlende Text-
 
 ## Abnahme für GPT Luna Max
 
+### Webstart in Safari (E-125)
+
+01.01.2027, macOS, JDK 21. `./gradlew --offline :app:wasmJsBrowserDistribution` erfolgreich. Temporärer WKWebView-Test mit leerem Profil auf localhost bei 820 × 1180 CSS-Pixeln. Die Zeichenfläche war nach E-126 auf 440 CSS-Pixel Breite begrenzt. WebGL zeichnete, „Objekt anlegen“ wurde erreichbar und die Startanzeige verschwand. Simulierte Skriptblockade und fehlendes WebAssembly zeigten jeweils den passenden Hinweis mit „Erneut laden“. Das verdeckte Testfenster nutzte simulierte Animationstakte. Sichtprüfung auf einem echten iPad, langsame Verbindung und veröffentlichter neuer Stand bleiben offen.
+
 ### Abnahme des Stifts auf Ergebniskarten
 
 **31.12.2026.** Android-APK, Test-APK und Mac-App wurden gebaut. Alle 24 JVM-Tests und beide Android-Durchläufe bestanden. Der Workflow öffnete den Editor von I22 über den Stift auf der Ergebniskarte und bestätigte die bearbeiteten Werte nach einem Prozessneustart. Die grafische Mac-Prüfung steht offen.
@@ -679,3 +683,5 @@ Bei jeder weiteren Entscheidung unten eine neue Zeile mit fortlaufender Nummer, 
 | E-122 | 01.01.2027 | E-108 und E-119 um Webfotos ergänzen | Dateiverweise überleben die Auswahl im Browser nicht zuverlässig | JPEG-Kopien bis 2048 Pixel in IndexedDB, lokale Kamera und Bildauswahl, JSON mit Referenzen und ZIP mit gewählten Bildern | umgesetzt |
 | E-123 | 01.01.2027 | Kamera auf Mac und Android 8–9 ergänzen | Aufnahme auf allen vorhandenen Targets ermöglichen | AppKit-Systemdialog über mitgelieferten Helfer, älteres Android mit lokaler Zielauswahl | umgesetzt, Gerätetest offen |
 | E-124 | 01.01.2027 | E-102 und E-103 erweitern | Fotos vor dem Export unterscheiden und nur im richtigen Kontext zeigen | Vollbild, Miniaturen im ZIP-Dialog, getrennter Objekt- und Ortsbezug, Bereinigung verworfener Verweise | umgesetzt |
+| E-125 | 01.01.2027 | Webstart bis zum ersten Compose-Frame sichtbar machen | In Safari blieb bei Startproblemen eine leere Fläche | HTML zeigt Ladestatus, prüft WebAssembly GC und bietet bei Fehlern oder langer Wartezeit erneutes Laden an. Speicherung unverändert | umgesetzt, iPad-Test offen |
+| E-126 | 01.01.2027 | Web-Zeichenfläche an die App-Breite aus Design.kt anpassen | Auf dem Tablet beanspruchten leere Seitenränder Grafikspeicher | Maximal 440 CSS-Pixel breit und zentriert. Startfehler bei WebAssembly und Grafik nach Möglichkeit unterscheiden | WebKit geprüft, iPad-Test offen |

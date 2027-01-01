@@ -26,6 +26,8 @@ Deutschsprachiger Offline-Prototyp für private Hauskäufer in Deutschland. Andr
 
 Lists.kt bündelt Fortschritt, Maklerphase und Suche. Der Stift öffnet den Editor, die Frage schaltet den Haken um.
 
+Die maximale Webbreite in index.html mit phoneWidth in Design.kt abgleichen. Die HTML-Hülle zeigt den Ladestatus und prüft WebAssembly GC. Main.kt entfernt die Startanzeige beim ersten Compose-Frame. Bei Startproblemen auch blockierte Skripte und langsames Laden prüfen.
+
 Der Wasm-Einstieg stellt über LocalScreenAction den Vollbildschalter bereit. Der Zustand folgt fullscreenchange.
 
 Der Katalog öffnet Suche und Filter über `catalog-controls`. **Fertig** erhält die Filterung.

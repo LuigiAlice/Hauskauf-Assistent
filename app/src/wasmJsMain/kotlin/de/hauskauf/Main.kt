@@ -98,6 +98,9 @@ fun main() {
     val photos = browserPhotos(store::canRelease)
     val session = runCatching { Session(store) }.getOrNull()
     ComposeViewport(root) {
+        LaunchedEffect(Unit) {
+            withFrameNanos { document.getElementById("startup")?.remove() }
+        }
         if (session == null) ErrorPage("Die Browserakte konnte nicht gelesen werden. Sie wurde nicht überschrieben.")
         else {
             val action: (@Composable () -> Unit)? = if (supportsFullscreen()) {
