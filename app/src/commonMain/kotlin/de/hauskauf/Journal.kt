@@ -604,6 +604,7 @@ data class Journal(
 }
 
 interface JournalStore {
+    val warning: String? get() = null
     fun read(): Journal
     fun write(journal: Journal)
 }

@@ -6,7 +6,8 @@ package de.hauskauf
 import kotlin.js.JsModule
 import kotlin.js.JsName
 
-internal external object LZString {
+@JsName("default")
+internal external object LZString : kotlin.js.JsAny {
     @JsName("compressToUTF16")
     fun compressToUTF16(input: String): String
 

@@ -21,11 +21,14 @@ import kotlinx.coroutines.launch
 class Session(private val store: JournalStore) {
     var journal by mutableStateOf(store.read())
         private set
+    var storageWarning by mutableStateOf(store.warning)
+        private set
     var error by mutableStateOf(false)
 
     fun save(next: Journal): Boolean = try {
         store.write(next)
         journal = next
+        storageWarning = store.warning
         true
     } catch (_: Exception) {
         error = true
@@ -187,6 +190,11 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
                             choose = { selected = it })
                     }
                     if (page != Page.Create) TextButton({ page = Page.Create }) { Text("+ Objekt") }
+                }
+                session.storageWarning?.let { warning ->
+                    Surface(color = Sage, modifier = Modifier.fillMaxWidth().testTag("storage-session-warning")) {
+                        Hint(warning, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    }
                 }
                 val breadcrumbPlace = currentPlace?.takeIf { house.isInStructure(it) }
                 if (page == Page.Object && breadcrumbPlace != null) {
