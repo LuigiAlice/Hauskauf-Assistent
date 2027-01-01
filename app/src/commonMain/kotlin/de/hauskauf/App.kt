@@ -36,6 +36,8 @@ class Session(private val store: JournalStore) {
     }
 }
 
+internal val LocalScreenAction = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
+
 private enum class Page { Object, Questions, Lists, Catalog, Protocol, Create }
 
 @Composable
@@ -149,7 +151,7 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
     back(page != Page.Object, ::showObject)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (house == null) {
-            CreateObject(::create)
+            CreateObject(::create, showScreenAction = true)
         } else {
             Column(Modifier.fillMaxSize()) {
                 Row(
@@ -189,7 +191,8 @@ fun App(session: Session, now: () -> String, photoAccess: PhotoAccess? = null,
                             label = { id -> journal.houses.first { it.id == id }.name },
                             choose = { selected = it })
                     }
-                    if (page != Page.Create) TextButton({ page = Page.Create }) { Text("+ Objekt") }
+                    if (page != Page.Create && (!placeInspection || LocalScreenAction.current == null)) TextButton({ page = Page.Create }) { Text("+ Objekt") }
+                    LocalScreenAction.current?.invoke()
                 }
                 session.storageWarning?.let { warning ->
                     Surface(color = Sage, modifier = Modifier.fillMaxWidth().testTag("storage-session-warning")) {
@@ -335,13 +338,16 @@ private fun PlaceBreadcrumb(house: House, placeId: Int, navigate: (Int) -> Unit)
 }
 
 @Composable
-private fun CreateObject(create: (String) -> Unit) {
+private fun CreateObject(create: (String) -> Unit, showScreenAction: Boolean = false) {
     var name by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth()) {
         Feed {
             item {
                 Sheet(Sage) {
-                    Heading("Objekt anlegen")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { Heading("Objekt anlegen") }
+                        if (showScreenAction) LocalScreenAction.current?.invoke()
+                    }
                     OutlinedTextField(
                         name, { name = it.take(50) }, Modifier.fillMaxWidth().testTag("house-name"),
                         label = { Text("Objektkürzel") }, placeholder = { Text("z. B. Haus A") },

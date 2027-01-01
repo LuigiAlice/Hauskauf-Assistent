@@ -47,6 +47,8 @@ Android speichert `journal.json` im privaten App-Verzeichnis `noBackupFilesDir`.
 
 ## Im Browser
 
+Tippe rechts oben auf das Symbol mit vier Ecken, um Vollbild zu öffnen oder zu beenden. Es erscheint in Browsern mit aktivierter Vollbildfunktion. Während der Ortsprüfung erreichst du **+ Objekt** über **Struktur**.
+
 Öffne die [Web-App auf GitHub Pages](https://luigialice.github.io/Hauskauf-Assistent/). Sie verwendet dieselbe Struktur, denselben Prüfkatalog und dieselben Fragen. Der sichtbare App-Bereich passt sich der dynamischen Höhe des mobilen Browserfensters an; das Hauptmenü bleibt oberhalb der Browserleiste. Der Prüfdialog begrenzt seine scrollbare Eingabefläche auf die verfügbare Höhe, während **Speichern** und **Abbrechen** erreichbar bleiben. Die Hausakte liegt komprimiert im lokalen `localStorage` des Browsers und ist an Browserprofil und Website-Adresse gebunden. Vorhandenes Klartext-JSON bleibt lesbar und wird beim nächsten erfolgreichen Speichern komprimiert. Falls der Browser dauerhaftes Speichern ablehnt, versucht die App den tabinternen `sessionStorage` und weist sichtbar darauf hin, dass dieser Stand beim Schließen des Tabs verloren geht. Die Akte wird nicht mit Android oder Mac synchronisiert. Prüf- und Akteninhalte werden nicht an GitHub oder einen Server übertragen. Für sensible Testdaten ein separates Browserprofil verwenden. Browser-Dateiauswahl, Fotos, Dokumente, Import und Export sind in dieser Fassung noch nicht verfügbar.
 
 Für einen lokalen Web-Build JDK 21 und den Projekt-Wrapper verwenden:

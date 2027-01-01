@@ -168,6 +168,10 @@ Bei älteren JSON-Strukturen gelten fehlende Typen als `null` und fehlende Text-
 
 **31.12.2026.** Beide Android-Durchläufe auf einem schmalen Emulator mit rund 343 dp Bildschirmbreite bestanden. Der Test bestätigt eine vollständige Zeile für alle fünf Menütitel. 24 JVM-Tests bestanden und die Android- und Mac-Pakete wurden gebaut. Die grafische Mac-Prüfung steht offen.
 
+### Abnahme Vollbild
+
+01.01.2027 · Geräteprüfung für Öffnen und Verlassen über Symbol und Systemsteuerung offen.
+
 ### Abnahme des kompakten Katalogs
 
 01.01.2027 · Android-Bedienschritte angepasst. Sichtprüfung auf dem Handy offen.
@@ -654,3 +658,4 @@ Bei jeder weiteren Entscheidung unten eine neue Zeile mit fortlaufender Nummer, 
 | E-113 | 01.01.2027 | Standardexport für LZ-String verwenden und E-111 sowie E-112 ergänzen | Der bisherige Adapter erwartete ein zusätzliches Objekt im Modul | Der Adapter nutzt den Standardexport. Der Tab schreibt einen einzigen Wert. Bei einem Fehler beim Lesen des dauerhaften Speichers bleibt dieser für die Sitzung vor Überschreiben geschützt | Umgesetzt |
 | E-114 | 01.01.2027 | Pfeile aus E-105 mit Canvas zeichnen | Im Browser fehlen die Dreieckszeichen | Struktur, Katalog, Raumtyp und Protokoll verwenden zwei Linien ohne Schriftabhängigkeit | Umgesetzt |
 | E-115 | 01.01.2027 | Katalogkopf verkürzen | Suche und Filter verdrängten Fragen auf kleinen Displays | Bedienelemente bei Bedarf öffnen, Auswahl erhalten und Zuordnung neben der Kennung zeigen | Umgesetzt |
+| E-116 | 01.01.2027 | Vollbild in der Web-App anbieten | Mehr Platz für Fragen auf dem Handy | Schalter im Kopf bei verfügbarer Fullscreen API, in der Ortsprüfung anstelle von + Objekt. Der Zustand folgt dem Browser | Umgesetzt |

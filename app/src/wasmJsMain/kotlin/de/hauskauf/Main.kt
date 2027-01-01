@@ -1,5 +1,14 @@
 package de.hauskauf
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import kotlinx.browser.document
@@ -75,9 +84,50 @@ fun main() {
     val session = runCatching { Session(BrowserJournalStore()) }.getOrNull()
     ComposeViewport(root) {
         if (session == null) ErrorPage("Die Browserakte konnte nicht gelesen werden. Sie wurde nicht überschrieben.")
-        else App(session, ::localTime)
+        else {
+            val action: (@Composable () -> Unit)? = if (supportsFullscreen()) {
+                { FullscreenButton() }
+            } else null
+            CompositionLocalProvider(LocalScreenAction provides action) { App(session, ::localTime) }
+        }
     }
 }
 
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun localTime(): String = js("new Date().toLocaleDateString('de-DE') + ' · ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun supportsFullscreen(): Boolean = js("!!document.fullscreenEnabled")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun fullscreen(): Boolean = js("!!document.fullscreenElement")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun toggleFullscreen(): Unit = js("""{
+    const operation = document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen();
+    operation.catch(() => window.alert("Der Browser hat den Vollbildwechsel abgelehnt."));
+}""")
+
+@Composable
+private fun FullscreenButton() {
+    var active by remember { mutableStateOf(fullscreen()) }
+    DisposableEffect(Unit) {
+        val listener: (org.w3c.dom.events.Event) -> Unit = { active = fullscreen() }
+        document.addEventListener("fullscreenchange", listener)
+        onDispose { document.removeEventListener("fullscreenchange", listener) }
+    }
+    IconButton(::toggleFullscreen, Modifier.semantics {
+        contentDescription = if (active) "Vollbild beenden" else "Vollbild öffnen"
+    }) {
+        Canvas(Modifier.size(24.dp)) {
+            for (x in listOf(-1f, 1f)) for (y in listOf(-1f, 1f)) {
+                val corner = center + Offset(x, y) * (if (active) 3.dp else 9.dp).toPx()
+                val length = (if (active) 6.dp else (-6).dp).toPx()
+                drawLine(Pine, corner, corner + Offset(x * length, 0f), 2.dp.toPx())
+                drawLine(Pine, corner, corner + Offset(0f, y * length), 2.dp.toPx())
+            }
+        }
+    }
+}

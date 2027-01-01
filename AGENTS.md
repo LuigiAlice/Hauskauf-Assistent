@@ -24,6 +24,8 @@ Deutschsprachiger Offline-Prototyp für private Hauskäufer in Deutschland. Andr
 
 ## Typische Änderungen
 
+Der Wasm-Einstieg stellt über LocalScreenAction den Vollbildschalter bereit. Der Zustand folgt fullscreenchange.
+
 Der Katalog öffnet Suche und Filter über `catalog-controls`. **Fertig** erhält die Filterung.
 
 Aufklapppfeile über `ExpandIndicator` in Design.kt zeichnen, damit sie unabhängig von der Schrift funktionieren.
