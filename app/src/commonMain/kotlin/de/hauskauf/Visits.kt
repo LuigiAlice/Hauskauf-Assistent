@@ -117,7 +117,8 @@ internal fun RoomPicker(type: RoomType?, choose: (RoomType?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         OutlinedButton({ open = true }, shape = edge) {
-            Text("Raumtyp · ${type?.label ?: "Ohne Typ"}  ▾")
+            Text("Raumtyp · ${type?.label ?: "Ohne Typ"}")
+            ExpandIndicator(open, compact = true)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false },
             modifier = Modifier.heightIn(max = 320.dp)) {

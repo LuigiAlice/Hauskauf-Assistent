@@ -66,6 +66,8 @@ Die statische Ausgabe liegt unter `app/build/dist/wasmJs/productionExecutable`. 
 
 ## Hausstruktur vorbereiten
 
+Der Pfeil zeigt bei geschlossenen Bereichen nach unten und bei geöffneten nach oben.
+
 Die aufklappbare **Objektstruktur** enthält das Grundstück und die übrigen obersten Orte. Die vergrößerten Pfeile zeigen gut sichtbar, welche Bereiche sich öffnen lassen. Kurze senkrechte Linien verbinden sichtbare Unterbereiche. Bei tieferen Orten bleiben alle Vorfahrenlinien sichtbar und rücken stufenweise nach rechts. Jede Ortsüberschrift nennt **Bereich** oder **Raum** und den gewählten Typ. Räume haben eine eigene Farbe und bilden die Endpunkte der Hierarchie. Unter **Grundstück** liegen unter anderem **Garten** und **Haus**. Der Garten enthält Terrasse und Schuppen. Das Haus enthält unter anderem Keller, Erdgeschoss, Obergeschoss und Dachgeschoss. Unterorte nutzen die volle Breite; die Farbstufen helfen, Ebenen auseinanderzuhalten. Oben zeigt ein anklickbarer Pfad den gerade sichtbaren Ort und passt sich beim Scrollen an. Tippe auf einen übergeordneten Namen, um dorthin zu springen. Der Pfad zum vorbereiteten Bad lautet **Grundstück → Haus → Erdgeschoss → Wohnung → Bad**. Die Vorlage für neue Objekte enthält alle 30 Bereichstypen und alle 15 Raumtypen. Vorhandene Objekte behalten ihre bisherigen Orte.
 
 - Das **Ordnersymbol mit Plus** legt einen Unterbereich an, etwa ein weiteres Geschoss unter dem Haus. Wähle dazu den Bereichstyp **Geschoss** und einen Namen wie „Zweites Obergeschoss“. Unter demselben Geschoss kannst du mit dem **Türsymbol mit Plus** etwa „Schlafzimmer Nord“ und „Schlafzimmer Süd“ anlegen und beiden den Raumtyp **Schlafzimmer** geben.

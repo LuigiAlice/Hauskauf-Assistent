@@ -450,7 +450,10 @@ internal fun ProtocolPage(
                         onClick = { showSectionPicker = true },
                         enabled = jumpTargets.isNotEmpty(),
                         modifier = Modifier.testTag("protocol-jump-button")
-                    ) { Text("Springen ▾") }
+                    ) {
+                        Text("Springen")
+                        ExpandIndicator(showSectionPicker, compact = true)
+                    }
                 }
             }
             Feed(modifier = Modifier.weight(1f).testTag("protocol-feed"), state = listState) {

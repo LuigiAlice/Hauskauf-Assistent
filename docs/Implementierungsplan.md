@@ -168,6 +168,10 @@ Bei älteren JSON-Strukturen gelten fehlende Typen als `null` und fehlende Text-
 
 **31.12.2026.** Beide Android-Durchläufe auf einem schmalen Emulator mit rund 343 dp Bildschirmbreite bestanden. Der Test bestätigt eine vollständige Zeile für alle fünf Menütitel. 24 JVM-Tests bestanden und die Android- und Mac-Pakete wurden gebaut. Die grafische Mac-Prüfung steht offen.
 
+### Abnahme der Aufklapppfeile
+
+**01.01.2027.** Sichtprüfung im mobilen Browser offen. Pfeilrichtung in beiden Zuständen prüfen.
+
 ### Abnahme des Webtargets und GitHub Pages
 
 **31.12.2026.** Kotlin/Wasm-Produktionsausgabe wurde mit `:app:wasmJsBrowserDistribution` erfolgreich gebaut. Die erzeugte HTML-Hülle lädt `app.js`; zwei Wasm-Dateien werden relativ geladen. Die Hausakte verwendet das lokale Browser-`localStorage`, ohne Synchronisierung. Das Pages-Workflow-File baut die Website bei Push auf `main`. Dateiauswahl, Fotozugriff sowie Hausaktenimport und -export sind im Browser nicht verfügbar. Der Push `5615e015` wurde von GitHub Actions erfolgreich gebaut und veröffentlicht. Der Browserstart unter `https://luigialice.github.io/Hauskauf-Assistent/` wurde geöffnet und zeigte den Einstieg „Objekt anlegen“.
@@ -644,3 +648,4 @@ Bei jeder weiteren Entscheidung unten eine neue Zeile mit fortlaufender Nummer, 
 | E-111 | 01.01.2027 | Browserakte verlustfrei komprimieren und JavaScript-Speicherfehler abfangen | Große lokale Akten überschreiten die begrenzte `localStorage`-Kapazität; der ungefangene `QuotaExceededError` erscheint als JavaScript-Ausnahme | Mit LZ-String wird JSON vor dem Speichern komprimiert. Unkomprimierte Bestandsakten bleiben lesbar und migrieren beim nächsten erfolgreichen Speichern. Browserfehler werden als verständlicher Speichermangel behandelt, ohne den zuletzt gespeicherten Stand zu überschreiben | Umgesetzt |
 | E-112 | 01.01.2027 | Bei verweigertem dauerhaftem Browserspeicher tabintern weiterspeichern und den Verlust klar anzeigen | Auch das Anlegen eines frischen Objekts scheiterte trotz komprimierter Akte | Bei Fehlern in `localStorage` wird `sessionStorage` versucht. Ein Hinweis bleibt sichtbar, dass der Stand beim Schließen des Tabs verloren geht. Ein Versionsparameter am Webbundle fordert nach einem Deploy eine neue Datei statt eines veralteten Browser-Caches an | Umgesetzt |
 | E-113 | 01.01.2027 | Standardexport für LZ-String verwenden und E-111 sowie E-112 ergänzen | Der bisherige Adapter erwartete ein zusätzliches Objekt im Modul | Der Adapter nutzt den Standardexport. Der Tab schreibt einen einzigen Wert. Bei einem Fehler beim Lesen des dauerhaften Speichers bleibt dieser für die Sitzung vor Überschreiben geschützt | Umgesetzt |
+| E-114 | 01.01.2027 | Pfeile aus E-105 mit Canvas zeichnen | Im Browser fehlen die Dreieckszeichen | Struktur, Katalog, Raumtyp und Protokoll verwenden zwei Linien ohne Schriftabhängigkeit | Umgesetzt |

@@ -8,6 +8,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -56,15 +58,14 @@ internal fun Hint(text: String, color: Color = Slate, modifier: Modifier = Modif
 }
 
 @Composable
-internal fun ExpandIndicator(open: Boolean) {
-    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-        Text(
-            if (open) "▴" else "▾",
-            color = Pine,
-            fontSize = 22.sp,
-            lineHeight = 24.sp,
-            fontWeight = FontWeight.Bold
-        )
+internal fun ExpandIndicator(open: Boolean, compact: Boolean = false) {
+    Canvas(Modifier.size(if (compact) 24.dp else 40.dp)) {
+        val radius = if (compact) 5.dp.toPx() else 9.dp.toPx()
+        val rise = radius * (if (open) 0.3f else -0.3f)
+        val tip = center - Offset(0f, rise)
+        val width = if (compact) 2.dp.toPx() else 3.dp.toPx()
+        drawLine(Pine, center + Offset(-radius, rise), tip, width, StrokeCap.Round)
+        drawLine(Pine, tip, center + Offset(radius, rise), width, StrokeCap.Round)
     }
 }
 
