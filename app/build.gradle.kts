@@ -38,6 +38,9 @@ kotlin {
             kotlin.srcDir("src/jvmSharedMain/kotlin")
             dependencies { implementation(compose.desktop.currentOs) }
         }
+        getByName("wasmJsMain") {
+            dependencies { implementation(npm("lz-string", "1.5.0")) }
+        }
         getByName("desktopTest") {
             dependencies { implementation(kotlin("test-junit")) }
         }
